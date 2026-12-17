@@ -75,3 +75,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: `docker compose build dev`, then
   `docker compose run --rm --no-deps dev pre-commit run --all-files`.
   Opt in locally with `git config core.hooksPath .githooks` after creating `.env`.
+
+### chore: pin the current PostgreSQL 16 maintenance release
+- What: Updated the Compose image from 16.11 to 16.16 after checking upstream releases.
+- Why: Keep PostgreSQL 16 as requested while including its maintenance fixes.
+  Reference: https://www.postgresql.org/docs/release/16.16/
+- How to check: `docker compose up -d --wait`, then `docker compose run --rm dev`.
+  The real PostgreSQL transaction/JSONB test must pass on the updated container.

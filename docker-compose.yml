@@ -2,7 +2,7 @@ name: ai-competitor-report
 
 services:
   postgres:
-    image: postgres:16.11-bookworm
+    image: postgres:16.16-bookworm
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
