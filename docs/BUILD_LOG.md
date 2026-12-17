@@ -218,3 +218,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: Validate recipients without DNS checks and test n8n HTTP calls without live
   external services. Keep the lockfile consistent with each buildable commit.
 - How to check: Build api/dev and run the existing Docker suite, Ruff and mypy.
+
+### feat: validate competitive analysis requests
+- What: Added bounded company/competitor inputs, exactly two competitors, email
+  validation, priorities and public HTTP URL checks. Unknown identity fields are ignored.
+- Why: Keep ownership separate from caller data and send only validated research
+  fields. URL syntax checks do not replace M3 DNS/redirect checks at fetch time.
+- How to check: `docker compose run --rm dev`; 70 tests pass, including description-only
+  input, invalid email/priorities/counts and credentialed/private URLs.
