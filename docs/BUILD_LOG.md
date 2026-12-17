@@ -247,3 +247,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - What: Moved the existing isolated database, customer and workflow fixtures into conftest.
 - Why: Reuse the same real PostgreSQL setup across API, job and callback tests.
 - How to check: `docker compose run --rm dev`; existing tests retain their assertions.
+
+### feat: dispatch queued analyses after committing their running state
+- What: Added the background job, atomic claim and safe dispatch failure recording.
+- Why: An immediate callback sees a committed running row; duplicate dispatch and
+  late HTTP errors cannot overwrite a finished report. Storage failures are logged safely.
+- How to check: `docker compose run --rm dev`; 97 tests pass, including concurrent
+  workers, fast callbacks, unreachable n8n and redacted storage errors.
