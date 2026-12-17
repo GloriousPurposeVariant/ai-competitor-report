@@ -270,3 +270,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   Full report structure and evidence validation remain explicitly scoped to M3.
 - How to check: `docker compose run --rm dev python -m pytest
   tests/test_callback_schemas.py --no-cov`; eight tests pass, plus Ruff and mypy.
+
+### feat: accept signed callbacks with atomic terminal updates
+- What: Added HMAC-authenticated callbacks, signed ID binding, bounded body reads,
+  strict result parsing, safe HTML and duplicate logging.
+- Why: A valid callback for one analysis cannot be replayed onto another. Concurrent
+  callbacks and late failures preserve the first terminal result; email stays separate.
+- How to check: `docker compose run --rm dev python -m pytest
+  tests/test_callbacks.py --no-cov`; 14 tests pass, plus the eight schema tests.

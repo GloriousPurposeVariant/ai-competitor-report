@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.analyses import router as analyses_router
+from app.callbacks import router as callbacks_router
 from app.config import Settings
 from app.db import create_engine
 from app.identity import router as identity_router
@@ -27,6 +28,7 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Competitive Analysis API", version="0.1.0", lifespan=lifespan)
 app.include_router(identity_router)
 app.include_router(analyses_router)
+app.include_router(callbacks_router)
 
 
 @app.exception_handler(RequestValidationError)
