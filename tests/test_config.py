@@ -1,0 +1,45 @@
+import secrets
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from app.config import Settings
+
+
+def test_settings_load_env_without_exposing_secrets(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    credential = secrets.token_urlsafe(24)
+    monkeypatch.setenv("DB_PASSWORD", credential)
+    monkeypatch.setenv("LLM_API_KEY", credential)
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    monkeypatch.setenv("LLM_MODEL", "chosen-by-user")
+
+    settings = Settings()
+
+    assert settings.llm_provider == "anthropic"
+    assert settings.llm_model == "chosen-by-user"
+    assert settings.db_password is not None
+    assert settings.db_password.get_secret_value() == credential
+    assert credential not in repr(settings)
+    assert credential not in settings.model_dump_json()
+
+
+def test_settings_read_dotenv_and_ignore_other_service_fields(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text("DB_PORT=5433\nN8N_PORT=5678\n", encoding="utf-8")
+    assert Settings().db_port == 5433
+
+
+@pytest.mark.parametrize("name,value", [("DB_PORT", "0"), ("LLM_PROVIDER", "unsupported")])
+def test_settings_reject_invalid_configuration(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str, value: str
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv(name, value)
+    with pytest.raises(ValidationError):
+        Settings()

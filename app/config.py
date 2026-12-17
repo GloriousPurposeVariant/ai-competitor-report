@@ -1,0 +1,20 @@
+from typing import Literal
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Read local configuration without exposing credentials in representations."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
+
+    app_env: Literal["local", "test", "production"] = "local"
+    db_host: str = "postgres"
+    db_port: int = Field(default=5432, ge=1, le=65535)
+    db_name: str = "competitor"
+    db_user: str = "competitor"
+    db_password: SecretStr | None = None
+    llm_provider: Literal["gemini", "anthropic"] = "gemini"
+    llm_model: str = ""
+    llm_api_key: SecretStr | None = None

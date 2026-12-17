@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+
+# Git for Windows can execute this hook; Python and the tools stay in Docker.
+exec docker compose run --rm --no-deps dev pre-commit run --hook-stage pre-commit "$@"

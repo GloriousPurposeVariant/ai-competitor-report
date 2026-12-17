@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "An empty dotenv assignment can consume the next variable name"
+condition = "AND"
+paths = ['''^\.env\.example$''']
+regexTarget = "secret"
+regexes = ['''^N8N_ENCRYPTION_KEY=?$''']

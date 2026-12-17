@@ -1,0 +1,110 @@
+# Build log
+
+Entries accompany the commit they describe. Commands run from the repository root.
+
+### docs: record the review workflow and architecture decisions
+- What: Added `AGENTS.md`, `docs/DECISIONS.md`, and this build log.
+- Why: Preserve small-commit review rules and Docker/provider independence for any
+  contributor or coding assistant. Separate planned features from implemented ones.
+- How to check: `git diff --check`; read the working agreement and decision notes.
+  Documentation only; no executable application exists at this commit.
+
+### feat: bootstrap the API with a public liveness endpoint
+- What: Added the Python package, dependency/check configuration and `/healthz`
+  with an HTTP test. Target Python 3.12 and require at least 80% app coverage.
+- Why: Start with a runnable, testable slice. Liveness does not depend on Google,
+  n8n or PostgreSQL; their availability is handled by later feature endpoints.
+- How to check: In the Python 3.12 uv container, run `uv run ruff check .`,
+  `uv run ruff format --check .`, `uv run mypy`, `uv run pytest`, and `uv build`.
+
+### chore: lock Python dependencies for repeatable builds
+- What: Added the generated `uv.lock` separately from handwritten application code.
+- Why: Docker and CI resolve identical dependency versions; isolate generated
+  dependency metadata so the preceding API commit stays easy to review.
+- How to check: `uv sync --locked` followed by `uv run --locked pytest` in the
+  Python 3.12 container. The locked dependencies passed all bootstrap checks.
+
+### feat: add validated settings and an empty environment template
+- What: Added `app/config.py`, configuration tests, and `.env.example` with names
+  only. Provider/model are configurable; secret fields use Pydantic `SecretStr`.
+- Why: Establish one settings contract without needing live inference or Google
+  credentials. Permit other Compose service variables in the shared local file.
+- How to check: Run `uv run ruff check .`, `uv run ruff format --check .`,
+  `uv run mypy`, and `uv run pytest` inside the Python 3.12 container.
+
+### chore: exclude local secrets and normalize container files
+- What: Added `.dockerignore`, `.gitattributes`, and local environment/temp ignores.
+- Why: Keep secrets and generated artifacts out of both Git and image layers.
+  LF endings make shell scripts portable between Windows checkout and Linux Docker.
+- How to check: `git check-ignore .env .env.local .tmp/example`; `git diff --check`.
+  Existing five application tests and the package build remain green.
+
+### feat: run the API PostgreSQL and n8n in Docker Compose
+- What: Added runtime/development image stages, the full Compose stack, and a
+  database initialization script with separate app/n8n owners and databases.
+- Why: Host Python/Node are unnecessary. The runtime uses a non-root user, only
+  local API/n8n ports are published, and n8n cannot connect to the app database.
+- How to check: Fill the four infrastructure variables in `.env`, then run
+  `docker compose up --build -d --wait` and `docker compose run --build --rm dev`.
+  Open `http://localhost:8000/healthz` and `http://localhost:5678/healthz`.
+
+### test: verify PostgreSQL transactions and JSONB in containers
+- What: Added a real PostgreSQL smoke test, enabled by `TEST_DB_HOST` in Compose/CI.
+- Why: Verify the selected database and driver rather than substituting SQLite.
+  Temporary tables disappear on commit; the test does not modify application data.
+- How to check: `docker compose run --rm dev python -m pytest tests/test_postgres.py --no-cov`.
+  The PostgreSQL smoke check passes; app coverage remains 100%.
+
+### feat: reject embedded credentials in n8n workflow exports
+- What: Added `scripts/check_n8n_export.py` and 14 tests for safe references,
+  literal secrets, credential objects, pinned data, invalid JSON and redacted errors.
+- Why: Workflow exports are reviewable source code, not a place to save execution
+  data or tokens. This structural check complements gitleaks; it cannot prove that
+  arbitrary JavaScript or obfuscated strings contain no secrets.
+- How to check: `docker compose run --rm dev python scripts/check_n8n_export.py`;
+  `docker compose run --rm dev python -m pytest tests/test_n8n_export.py --no-cov`.
+  No export is expected until M3; `--require-export` makes a missing export fail.
+
+### chore: run pre-commit checks through the development container
+- What: Added Ruff, gitleaks, export, end-of-file, JSON and YAML hooks. The dev
+  image includes gitleaks and Git; `.githooks/pre-commit` invokes Docker Compose.
+- Why: Contributors need only Git and Docker. Use the same locked Ruff as CI,
+  and keep development utilities out of the runtime image. Gitleaks mistook the
+  variable name after an empty dotenv assignment for a secret; the allowlist
+  matches only that exact name in `.env.example`, never a credential value.
+- How to check: `docker compose build dev`, then
+  `docker compose run --rm --no-deps dev pre-commit run --all-files`.
+  Opt in locally with `git config core.hooksPath .githooks` after creating `.env`.
+
+### chore: pin the current PostgreSQL 16 maintenance release
+- What: Updated the Compose image from 16.11 to 16.16 after checking upstream releases.
+- Why: Keep PostgreSQL 16 as requested while including its maintenance fixes.
+  Reference: https://www.postgresql.org/docs/release/16.16/
+- How to check: `docker compose up -d --wait`, then `docker compose run --rm dev`.
+  The real PostgreSQL transaction/JSONB test must pass on the updated container.
+
+### ci: check every push and pull request in Docker
+- What: Added `.github/workflows/ci.yml` with pinned Actions, PostgreSQL 16.16,
+  lint/format, mypy, pytest/coverage artifact, history scan, export check and image build.
+- Why: Reuse the local dev image and exercise real PostgreSQL. The ephemeral CI
+  database uses trust authentication on runner loopback; no stored CI password.
+- How to check: `actionlint`; push the branch and inspect its `CI / quality` job.
+  Equivalent local checks pass with 20 tests and 100% coverage of the M0 app.
+
+### ci: publish verified main and tag images to GHCR
+- What: Added `.github/workflows/release.yml`, reusing CI before publishing the
+  runtime image with full commit SHA and `latest` tags.
+- Why: Publish only after that revision passes checks. Use GitHub's automatic
+  package token; no registry password in repo settings and no deployment step.
+- How to check: `actionlint`; after merge, inspect the `Release` workflow and GHCR
+  package. Publishing is intentionally not executed from this feature branch.
+
+### docs: explain Docker setup checks and milestone boundaries
+- What: Expanded `README.md` and added `requests.http` with the implemented public
+  endpoints. Documented local secrets, Docker-only checks/hooks, inference settings,
+  CI/CD, branch protection, and the remaining milestones.
+- Why: A reviewer can run M0 without host Python or live API credentials and can
+  distinguish working bootstrap features from planned analysis/email integration.
+- How to check: Follow README from a fresh checkout; run `docker compose up --build
+  -d --wait`, `docker compose run --build --rm dev`, and the public HTTP requests.
+  Review the build log alongside the individual commits.

@@ -1,0 +1,12 @@
+@baseUrl = http://localhost:8000
+
+### Process liveness (M0)
+GET {{baseUrl}}/healthz
+Accept: application/json
+
+### OpenAPI contract (M0)
+GET {{baseUrl}}/openapi.json
+Accept: application/json
+
+# Authenticated analysis and delivery examples will be added in M1-M6.
+# Keep customer API keys in private client environment variables, not this file.
