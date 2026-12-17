@@ -322,3 +322,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: The typed Pydantic adapter already checks correctly without a suppression.
 - How to check: `docker compose run --rm dev mypy --no-incremental app scripts
   migrations`; rerun the 22 callback/schema tests and inspect the updated PR checks.
+
+### feat: define the structured competitive report schema
+- What: Added bounded profiles, comparison cells, insights, SWOT, recommendations
+  and sources, plus reusable synthetic report fixtures.
+- Why: Require three companies and all eight dimensions while preserving explicit
+  unavailable values and the distinction between facts and interpretation.
+- How to check: `docker compose run --rm dev python -m pytest
+  tests/test_report_schemas.py --no-cov`; nine tests, Ruff and uncached mypy pass.
