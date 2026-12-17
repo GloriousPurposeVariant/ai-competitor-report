@@ -85,13 +85,31 @@ def test_metadata_without_collected_text_cannot_back_facts(research_context, evi
     assert report.profiles[0].facts == [] and report.sources == []
 
 
-@pytest.mark.parametrize("change", ["name", "website", "company_count", "duplicate_evidence"])
+def test_workflow_may_remove_fragments_from_company_websites(research_context, evidence):
+    for company in [research_context["company"], *research_context["competitors"]]:
+        company["website"] += "/#pricing"
+    report = validate_report(sample_report(), evidence, research_context)
+    assert str(report.profiles[0].website) == "https://a.example.com/"
+
+
+def test_description_only_company_keeps_its_missing_website(research_context, evidence):
+    research_context["company"] = {"name": "A", "description": "Research tools"}
+    payload = sample_report()
+    payload["profiles"][0]["website"] = None
+    assert validate_report(payload, evidence, research_context).profiles[0].website is None
+
+
+@pytest.mark.parametrize(
+    "change", ["name", "website", "path", "query", "company_count", "duplicate_evidence"]
+)
 def test_mismatched_profiles_and_duplicate_collection_fail(research_context, evidence, change):
     payload = sample_report()
     if change == "name":
         payload["profiles"][0]["name"] = "Different customer"
     elif change == "website":
         payload["profiles"][0]["website"] = "https://different.example.com"
+    elif change in {"path", "query"}:
+        payload["profiles"][0]["website"] += "product" if change == "path" else "?product=other"
     elif change == "company_count":
         research_context["competitors"].pop()
     else:

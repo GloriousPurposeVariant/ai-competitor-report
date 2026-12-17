@@ -19,10 +19,10 @@ def validate_report(
     if len(expected) != 3:
         raise ValueError("Expected three researched companies")
     for profile, requested in zip(report.profiles, expected, strict=True):
-        if (
-            profile.name.casefold() != requested.name.casefold()
-            or profile.website != requested.website
-        ):
+        # URL fragments never reach HTTP servers; n8n removes them before research.
+        reported_url = str(profile.website).split("#", 1)[0] if profile.website else None
+        requested_url = str(requested.website).split("#", 1)[0] if requested.website else None
+        if profile.name.casefold() != requested.name.casefold() or reported_url != requested_url:
             raise ValueError("Report profiles must match the requested companies in order")
     evidence = {
         str(source.url): source for source in sources if source.snippet and source.snippet.strip()

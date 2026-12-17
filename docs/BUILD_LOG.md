@@ -490,3 +490,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Clean Docker volumes pass the documented migrations, import and
   eight-scenario Gemini smoke check; the Anthropic branch also passes. Follow the
   numbered UI checklist next; no real provider call or Gmail delivery is claimed.
+
+### fix: match researched websites without URL fragments
+- What: Ignore fragments when matching report profile URLs to stored research inputs.
+- Why: n8n removes fragments before HTTP research. A request such as `/#pricing`
+  must still match its resulting page; changed paths, queries and hosts must fail.
+- How to check: All 11 Docker evidence tests pass, including fragments for all three
+  profiles, description-only customers and path/query mismatches. Ruff and uncached
+  mypy pass; CI reruns the complete suite and offline engine on this revision.
