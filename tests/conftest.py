@@ -3,13 +3,15 @@ from collections.abc import AsyncIterator
 from uuid import uuid4
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from pydantic import SecretStr
-from sqlalchemy import text
+from sqlalchemy import Connection, text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.config import Settings
-from app.db import Base, create_engine, database_url
+from app.db import create_engine, database_url
 
 
 @pytest.fixture
@@ -51,8 +53,11 @@ async def schema_engine(database_settings: Settings) -> AsyncIterator[AsyncEngin
 
 @pytest.fixture
 async def model_engine(schema_engine: AsyncEngine) -> AsyncIterator[AsyncEngine]:
-    import app.models  # noqa: F401 - register all mapped tables
+    def migrate(connection: Connection) -> None:
+        config = Config("alembic.ini")
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")
 
     async with schema_engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
+        await connection.run_sync(migrate)
     yield schema_engine

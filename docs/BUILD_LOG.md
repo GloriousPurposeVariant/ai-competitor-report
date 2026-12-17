@@ -148,3 +148,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Run `alembic current` against PostgreSQL and
   `alembic upgrade head --sql` inside dev with DB settings supplied. Both pass;
   no schema revision has been added in this scaffold commit.
+
+### feat: migrate the customer analysis and delivery schema
+- What: Added revision `0001` and an upgrade/downgrade/model-parity test.
+  Model constraint tests now create their tables through Alembic, not create_all.
+- Why: Test the same schema a clean installation receives. Composite ownership
+  constraints and indexes must survive both migration directions.
+- How to check: `docker compose run --rm dev`; 35 tests pass. The migration test
+  upgrades, compares model metadata, downgrades, upgrades again and runs Alembic check.
