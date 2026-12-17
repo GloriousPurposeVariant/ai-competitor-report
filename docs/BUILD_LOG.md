@@ -212,3 +212,113 @@ Entries accompany the commit they describe. Commands run from the repository roo
   exposing keys or implying that analysis/email endpoints already exist.
 - How to check: Follow the M1 setup and A/B identity requests in README. Local
   runtime verification passed; all 52 tests pass with 96.17% app coverage.
+
+### chore: add HTTP dispatch and email validation dependencies
+- What: Moved httpx into runtime dependencies and added email-validator and respx.
+- Why: Validate recipients without DNS checks and test n8n HTTP calls without live
+  external services. Keep the lockfile consistent with each buildable commit.
+- How to check: Build api/dev and run the existing Docker suite, Ruff and mypy.
+
+### feat: validate competitive analysis requests
+- What: Added bounded company/competitor inputs, exactly two competitors, email
+  validation, priorities and public HTTP URL checks. Unknown identity fields are ignored.
+- Why: Keep ownership separate from caller data and send only validated research
+  fields. URL syntax checks do not replace M3 DNS/redirect checks at fetch time.
+- How to check: `docker compose run --rm dev`; 70 tests pass, including description-only
+  input, invalid email/priorities/counts and credentialed/private URLs.
+
+### feat: enforce atomic analysis status transitions
+- What: Added the explicit state graph, safe failure messages and owner-scoped
+  compare-and-update transitions with server timestamps.
+- Why: Only one worker can claim a queued row. Terminal results cannot be
+  overwritten by a late callback, dispatch error or timeout.
+- How to check: `docker compose run --rm dev`; 77 tests pass, including competing
+  claims, wrong-owner updates, illegal transitions and preservation of completed reports.
+
+### feat: dispatch research inputs to n8n with bounded retries
+- What: Added validated service settings and an httpx client with a total attempt
+  deadline, header authentication and an explicit research-only payload.
+- Why: Recipients/customer credentials never reach n8n. Retry only connection
+  failures and 429s; ambiguous read/write/5xx failures could already have started work.
+- How to check: `docker compose run --rm dev`; 92 tests pass. respx verifies payloads,
+  recovery, retry exhaustion, rejection, redirects, timeout and missing configuration.
+
+### test: share authenticated API and workflow fixtures
+- What: Moved the existing isolated database, customer and workflow fixtures into conftest.
+- Why: Reuse the same real PostgreSQL setup across API, job and callback tests.
+- How to check: `docker compose run --rm dev`; existing tests retain their assertions.
+
+### feat: dispatch queued analyses after committing their running state
+- What: Added the background job, atomic claim and safe dispatch failure recording.
+- Why: An immediate callback sees a committed running row; duplicate dispatch and
+  late HTTP errors cannot overwrite a finished report. Storage failures are logged safely.
+- How to check: `docker compose run --rm dev`; 97 tests pass, including concurrent
+  workers, fast callbacks, unreachable n8n and redacted storage errors.
+
+### feat: expose owner-scoped analysis creation status and reports
+- What: Added POST/GET analysis endpoints, three report formats, latest delivery
+  status and validation responses that omit rejected input values.
+- Why: Persist the fixed recipient separately and derive ownership only from auth.
+  Hide other owners with 404 and keep incomplete reports unavailable.
+- How to check: `docker compose run --rm dev python -m pytest tests/test_analyses.py
+  --no-cov`; six endpoint tests pass with fake n8n. Ruff and mypy pass.
+
+### feat: define the signed n8n callback transport contract
+- What: Added bounded success/failure envelopes, source metadata and raw-body
+  HMAC-SHA256 helpers. Failures accept known codes, never arbitrary upstream text.
+- Why: Bind callback identity inside the signature and reject malformed transport.
+  Full report structure and evidence validation remain explicitly scoped to M3.
+- How to check: `docker compose run --rm dev python -m pytest
+  tests/test_callback_schemas.py --no-cov`; eight tests pass, plus Ruff and mypy.
+
+### feat: accept signed callbacks with atomic terminal updates
+- What: Added HMAC-authenticated callbacks, signed ID binding, bounded body reads,
+  strict result parsing, safe HTML and duplicate logging.
+- Why: A valid callback for one analysis cannot be replayed onto another. Concurrent
+  callbacks and late failures preserve the first terminal result; email stays separate.
+- How to check: `docker compose run --rm dev python -m pytest
+  tests/test_callbacks.py --no-cov`; 14 tests pass, plus the eight schema tests.
+
+### feat: expire abandoned analysis work with a bounded reaper
+- What: Added configured running/queued deadlines, bounded batches and row locks
+  that let multiple reapers safely skip work already held by another transaction.
+- Why: Missing callbacks become n8n_timeout; lost in-process dispatch becomes
+  dispatch_timeout. Completed reports are never retried or overwritten.
+- How to check: `docker compose run --rm dev python -m pytest tests/test_reaper.py
+  --no-cov`; four tests pass for deadlines, concurrent workers, locks and storage errors.
+
+### feat: manage the timeout reaper with API startup and shutdown
+- What: Start the reaper when enabled and cancel/await it before disposing the engine.
+- Why: Keep recovery running with the API while letting isolated tests disable it.
+- How to check: `docker compose run --rm dev`; 130 tests pass with 90.40% coverage,
+  including explicit startup/shutdown cancellation. Ruff and mypy pass.
+
+### test: keep latest delivery status separate from analysis results
+- What: Added an endpoint test with multiple delivery attempts and a completed report.
+- Why: A failed latest delivery must remain visible without changing analysis completion.
+- How to check: `docker compose run --rm dev python -m pytest tests/test_analyses.py
+  --no-cov`; all seven endpoint tests pass, with Ruff and mypy clean.
+
+### feat: wire workflow secrets and timeout settings through Compose
+- What: Passed separate webhook/callback secrets to API/n8n, exposed bounded
+  dispatch/deadline settings, and enabled the API reaper while keeping dev isolated.
+- Why: Run the complete M2 path in Docker without sharing customer credentials
+  or requiring live LLM/Google access.
+- How to check: `docker compose config --quiet`; build api/dev, migrate, and start
+  the stack. Disposable runtime checks passed for missing-workflow failure, signed
+  fixtures, A/B isolation, all report formats, duplicates and live timeout recovery.
+
+### docs: explain the analysis lifecycle and signed workflow contract
+- What: Updated setup/request examples and documented callback payloads, HMAC,
+  retries, timeout recovery, safe HTML and the remaining M3/M4 boundaries.
+- Why: Make M2 reviewable without suggesting that transport fixtures perform
+  real research or email. State the limits of in-process background dispatch.
+- How to check: Follow README and requests.http; full Docker verification passes
+  with 131 tests and 90.40% app coverage. Runtime A/B and timeout checks pass.
+
+### fix: remove the callback typing suppression rejected by clean CI
+- What: Removed a type-ignore accepted by the local incremental cache but rejected
+  as unused by clean CI. README now uses an uncached mypy command.
+- Why: The typed Pydantic adapter already checks correctly without a suppression.
+- How to check: `docker compose run --rm dev mypy --no-incremental app scripts
+  migrations`; rerun the 22 callback/schema tests and inspect the updated PR checks.

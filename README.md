@@ -3,10 +3,10 @@
 A FastAPI backend and one reusable n8n workflow will produce evidence-backed
 competitor reports and send them through each customer's own connected Gmail.
 
-**Current milestone: M1, data and customer authentication.** Docker, migrations,
-the four-table data model, API-key authentication, `/me`, `/healthz` and CI/CD are
-implemented. Analysis requests, inference and Gmail delivery arrive in M2-M6.
-No live external credentials are needed to run M1.
+**Current milestone: M2, analysis API and callbacks.** Analysis creation, owner-scoped
+status/report reads, n8n dispatch, signed callbacks and timeout recovery are implemented,
+alongside the M1 data/authentication foundation. Research and inference arrive in M3;
+Gmail delivery arrives in M4. No live external credentials are needed to run M2.
 
 ## Run the full local stack
 
@@ -22,6 +22,8 @@ No host Python, Node, PostgreSQL or n8n installation is needed.
    Keep this key stable: n8n uses it to protect persisted credentials.
    Also set `API_KEY_PEPPER` to a separate random secret of at least 32 characters.
    Keep the pepper stable: changing it invalidates all existing customer API keys.
+   Set two more distinct random secrets of at least 32 characters:
+   `N8N_WEBHOOK_TOKEN` and `N8N_CALLBACK_SECRET` for API/n8n authentication.
 3. Build, migrate the application database, then start all services:
 
    ```sh
@@ -77,7 +79,7 @@ docker compose build dev
 docker compose run --rm dev
 docker compose run --rm --no-deps dev ruff check .
 docker compose run --rm --no-deps dev ruff format --check .
-docker compose run --rm --no-deps dev mypy app scripts migrations
+docker compose run --rm --no-deps dev mypy --no-incremental app scripts migrations
 docker compose run --rm --no-deps dev python scripts/check_n8n_export.py
 docker compose run --rm --no-deps dev gitleaks git --redact /workspace
 docker compose run --rm --no-deps dev pre-commit run --all-files
@@ -98,6 +100,35 @@ git config core.hooksPath .githooks
 Run commits from the host. The Git hook invokes tools inside Docker; the dev image
 does not mount the Docker socket. The first pre-commit run downloads its generic
 file-check hooks. The pinned Ruff and gitleaks tools are already in the dev image.
+
+## Try the analysis API
+
+Use [requests.http](requests.http) with your private customer key. `POST /analyses`
+requires a company name and website or description, exactly two named competitors
+with public HTTP(S) URLs, optional priorities, and a valid recipient email.
+It returns `202 {"analysis_id":"...","status":"queued"}`. The background task
+commits `running` before dispatch; poll `GET /analyses/{analysis_id}` for the result.
+The recipient is fixed at creation and never sent to n8n.
+
+After completion, status includes JSON/Markdown and `delivery_status`. Retrieve a
+specific format with `GET /analyses/{analysis_id}/report?format=json|markdown|html`.
+Other customers receive 404; unfinished reports return 409. M2 HTML escapes the
+Markdown inside a plain preformatted block. Rich report rendering and evidence
+validation are M3 work. Email remains `not_requested` until a delivery exists (M4).
+
+**M2 does not install an n8n workflow.** With the fresh stack, submitting an analysis
+normally ends in `failed` with `n8n_rejected` because the webhook is not registered.
+To demonstrate the down-service failure, run `docker compose stop n8n`, submit a
+new analysis, and poll for `n8n_unreachable`; then run `docker compose start n8n`.
+The automated respx tests cover successful dispatch, signed results, isolation,
+duplicates, failures and timeouts without live inference.
+
+The API's timeout reaper runs every 30 seconds by default. It fails running work
+after 15 minutes (`n8n_timeout`) and abandoned queued work after one minute
+(`dispatch_timeout`). In-process background tasks are not a durable queue: an API
+crash can lose a dispatch. Recovery marks it failed; it never starts duplicate
+inference automatically. See the [callback contract](docs/N8N_CONTRACT.md) for
+payloads, signature rules, retry limits and settings.
 
 ## Architecture and configuration
 
@@ -122,7 +153,7 @@ Customer API keys have a UUID locator and a random 256-bit secret. Authenticatio
 uses a constant-time HMAC-SHA256 comparison with `API_KEY_PEPPER`; the locator alone
 does not authenticate. Composite foreign keys bind deliveries to the same customer's
 analysis and connection and to the analysis's fixed recipient. Analysis and delivery
-states are separate; these data constraints do not yet implement the M2/M4 workflows.
+states are separate; sending through Gmail is implemented in M4.
 
 Inference will use `LLM_PROVIDER` (`gemini` or `anthropic`), `LLM_MODEL`, and
 `LLM_API_KEY` in M3. Your available Gemini free-tier access can be configured;
@@ -131,8 +162,9 @@ The report contract stays independent of the provider and model.
 
 `.env.example` intentionally has no values. Never share `.env`, rendered
 `docker compose config` output, or tokens in screenshots/logs. n8n receives only
-its database credentials, its own encryption key and explicitly listed inference
-configuration. Customer API keys and Gmail tokens must never be passed to n8n.
+its database credentials, its own encryption key, shared webhook/callback secrets
+and explicitly listed inference configuration. Customer API keys, the API-key pepper
+and Gmail tokens must never be passed to n8n.
 Workflow environment access is enabled for this local, trusted-editor PoC.
 
 ## CI and image publishing

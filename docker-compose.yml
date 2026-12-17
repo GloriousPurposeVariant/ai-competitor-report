@@ -44,6 +44,8 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN:?Set N8N_WEBHOOK_TOKEN in .env}
+      N8N_CALLBACK_SECRET: ${N8N_CALLBACK_SECRET:?Set N8N_CALLBACK_SECRET in .env}
     volumes:
       - n8n_data:/home/node/.n8n
     healthcheck:
@@ -68,6 +70,17 @@ services:
       DB_USER: competitor
       DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
       API_KEY_PEPPER: ${API_KEY_PEPPER:?Set API_KEY_PEPPER in .env}
+      N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN:?Set N8N_WEBHOOK_TOKEN in .env}
+      N8N_CALLBACK_SECRET: ${N8N_CALLBACK_SECRET:?Set N8N_CALLBACK_SECRET in .env}
+      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-http://n8n:5678/webhook/competitive-analysis}
+      INTERNAL_API_BASE_URL: ${INTERNAL_API_BASE_URL:-http://api:8000}
+      N8N_REQUEST_TIMEOUT_SECONDS: ${N8N_REQUEST_TIMEOUT_SECONDS:-10}
+      N8N_MAX_ATTEMPTS: ${N8N_MAX_ATTEMPTS:-3}
+      N8N_RETRY_DELAY_SECONDS: ${N8N_RETRY_DELAY_SECONDS:-1}
+      ANALYSIS_TIMEOUT_MINUTES: ${ANALYSIS_TIMEOUT_MINUTES:-15}
+      QUEUED_TIMEOUT_MINUTES: ${QUEUED_TIMEOUT_MINUTES:-1}
+      REAPER_INTERVAL_SECONDS: ${REAPER_INTERVAL_SECONDS:-30}
+      REAPER_ENABLED: ${REAPER_ENABLED:-true}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
       interval: 5s
@@ -84,6 +97,7 @@ services:
         condition: service_healthy
     environment:
       APP_ENV: test
+      REAPER_ENABLED: "false"
       DB_HOST: postgres
       DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
       API_KEY_PEPPER: ${API_KEY_PEPPER:?Set API_KEY_PEPPER in .env}

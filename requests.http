@@ -15,6 +15,36 @@ Accept: application/json
 GET {{baseUrl}}/me
 Authorization: Bearer {{customerAKey}}
 
+### Create Customer A's analysis (M2)
+POST {{baseUrl}}/analyses
+Authorization: Bearer {{customerAKey}}
+Content-Type: application/json
+
+{
+  "company": {"name": "Example", "description": "Research tools for small teams"},
+  "competitors": [
+    {"name": "First", "website": "https://first.example.com"},
+    {"name": "Second", "website": "https://second.example.com"}
+  ],
+  "priorities": ["pricing", "features"],
+  "recipient_email": "reader@example.com"
+}
+
+# Save the returned ID as analysisId in your HTTP client's private environment.
+# No n8n workflow is installed until M3, so fresh M2 dispatch normally fails.
+
+### Poll Customer A's analysis (M2)
+GET {{baseUrl}}/analyses/{{analysisId}}
+Authorization: Bearer {{customerAKey}}
+
+### Customer B cannot read A's analysis: 404 (M2)
+GET {{baseUrl}}/analyses/{{analysisId}}
+Authorization: Bearer {{customerBKey}}
+
+### Retrieve completed report: json, markdown or html (M2)
+GET {{baseUrl}}/analyses/{{analysisId}}/report?format=markdown
+Authorization: Bearer {{customerAKey}}
+
 ### Customer B's identity (M1)
 GET {{baseUrl}}/me
 Authorization: Bearer {{customerBKey}}
