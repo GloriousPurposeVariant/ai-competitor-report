@@ -36,9 +36,10 @@ class Source(BaseModel):
 
 class CompletedCallback(CallbackBase):
     status: Literal["completed"]
-    # M2 validates transport. M3 adds the report/evidence domain schema.
+    # Domain validation needs the stored research input and collected evidence.
     report_json: dict[str, JsonValue] = Field(min_length=1)
-    report_markdown: str = Field(min_length=1, max_length=256_000)
+    # Accept the old transport field, but always render from validated JSON.
+    report_markdown: str | None = Field(default=None, min_length=1, max_length=256_000)
     sources: list[Source] = Field(max_length=100)
 
 

@@ -7,6 +7,7 @@ import pytest
 from app.callback_schemas import sign_callback
 from app.main import app
 from app.models import Analysis
+from tests.report_factory import sample_report
 
 
 @pytest.fixture
@@ -14,14 +15,22 @@ async def running_callback(authenticated_api):
     client, keys = authenticated_api
     async with app.state.session_factory.begin() as session:
         record = Analysis(
-            customer_id=keys[0][0], input={}, recipient_email="r@example.com", status="running"
+            customer_id=keys[0][0],
+            input={
+                "company": {"name": "A", "website": "https://a.example.com"},
+                "competitors": [
+                    {"name": name, "website": f"https://{name.lower()}.example.com"}
+                    for name in ("B", "C")
+                ],
+            },
+            recipient_email="r@example.com",
+            status="running",
         )
         session.add(record)
     payload = {
         "analysis_id": str(record.id),
         "status": "completed",
-        "report_json": {"summary": "done"},
-        "report_markdown": "# Result <script>alert(1)</script>",
+        "report_json": sample_report(),
         "sources": [
             {
                 "url": "https://example.com/",
@@ -31,6 +40,7 @@ async def running_callback(authenticated_api):
         ],
         "n8n_execution_id": "42",
     }
+    payload["report_json"]["executive_summary"] = "Result <script>alert(1)</script>"
     return client, keys, record.id, payload
 
 
@@ -59,6 +69,36 @@ async def test_callback_completes_report_with_safe_html_and_separate_delivery(ru
     assert "<script>" not in result.text and "&lt;script&gt;" in result.text
     detail = await client.get(f"/analyses/{analysis_id}", headers=headers)
     assert detail.json()["delivery_status"] == "not_requested"
+
+
+@pytest.mark.parametrize("change", ["malformed", "wrong_company"])
+async def test_bad_report_fails_cleanly_before_saving_any_format(running_callback, change):
+    client, _, analysis_id, payload = running_callback
+    if change == "malformed":
+        payload["report_json"] = {"private": "raw upstream text"}
+    else:
+        payload["report_json"]["profiles"][0]["name"] = "Another customer"
+    response = await post_callback(client, analysis_id, payload)
+    assert response.status_code == 422 and "raw upstream text" not in response.text
+    async with app.state.session_factory() as session:
+        record = await session.get(Analysis, analysis_id)
+        assert record.status == "failed" and record.error_code == "invalid_report"
+        assert record.report_json is record.report_markdown is record.report_html is None
+
+
+async def test_callback_ignores_supplied_markdown_and_flags_unsupported_facts(running_callback):
+    client, _, analysis_id, payload = running_callback
+    payload["report_markdown"] = "Forged content absent from the report"
+    payload["report_json"]["profiles"][0]["facts"] = [
+        {"claim": "Invented market leadership", "source_url": "https://invented.example.com"}
+    ]
+    assert (await post_callback(client, analysis_id, payload)).status_code == 200
+    async with app.state.session_factory() as session:
+        record = await session.get(Analysis, analysis_id)
+        assert "Forged content" not in record.report_markdown
+        assert "Invented market leadership" not in record.report_markdown
+        assert record.report_json["profiles"][0]["facts"] == []
+        assert "Some claims" in record.report_markdown
 
 
 async def test_duplicate_and_concurrent_callbacks_preserve_first_result(running_callback, caplog):

@@ -1,4 +1,3 @@
-import html
 import json
 import logging
 from typing import Annotated, Any
@@ -18,6 +17,8 @@ from app.callback_schemas import (
 from app.config import Settings
 from app.db import get_session
 from app.models import Analysis
+from app.report_evidence import validate_report
+from app.report_renderer import render_report
 
 router = APIRouter(prefix="/internal/n8n", tags=["internal"])
 logger = logging.getLogger(__name__)
@@ -77,17 +78,23 @@ async def receive_callback(
     else:
         changes = {"n8n_execution_id": result.n8n_execution_id}
         if isinstance(result, CompletedCallback):
-            target = AnalysisState.COMPLETED
-            changes.update(
-                report_json=result.report_json,
-                report_markdown=result.report_markdown,
-                report_html=(
-                    "<!doctype html><html><body><pre>"
-                    + html.escape(result.report_markdown)
-                    + "</pre></body></html>"
-                ),
-            )
-            changes["sources"] = [source.model_dump(mode="json") for source in result.sources]
+            try:
+                report = validate_report(result.report_json, result.sources, record.input)
+                rendered = render_report(report)
+            except (ValueError, KeyError):
+                invalid = True
+                target = AnalysisState.FAILED
+                changes.update(
+                    error_code="invalid_report", error_message=ERROR_MESSAGES["invalid_report"]
+                )
+            else:
+                target = AnalysisState.COMPLETED
+                changes.update(
+                    report_json=report.model_dump(mode="json"),
+                    report_markdown=rendered.markdown,
+                    report_html=rendered.html,
+                    sources=[source.model_dump(mode="json") for source in result.sources],
+                )
         else:
             target = AnalysisState.FAILED
             changes.update(

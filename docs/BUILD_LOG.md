@@ -346,3 +346,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   or let model text inject active markup into report pages or future email bodies.
 - How to check: `docker compose run --rm dev python -m pytest
   tests/test_report_renderer.py --no-cov`; three rendering/security tests pass.
+
+### feat: validate and render reports before completing callbacks
+- What: Connected report/evidence checks and backend rendering to signed callbacks.
+  Invalid report structure or mismatched companies now fails with invalid_report.
+- Why: Never complete an analysis with malformed report data or trust independently
+  supplied Markdown. Existing transport Markdown is accepted only for compatibility.
+- How to check: `docker compose run --rm dev`; 153 tests pass with 92.53% coverage.
+  Ruff and uncached mypy pass; callback tests cover malformed reports and removed claims.
