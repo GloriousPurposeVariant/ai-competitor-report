@@ -90,3 +90,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   database uses trust authentication on runner loopback; no stored CI password.
 - How to check: `actionlint`; push the branch and inspect its `CI / quality` job.
   Equivalent local checks pass with 20 tests and 100% coverage of the M0 app.
+
+### ci: publish verified main and tag images to GHCR
+- What: Added `.github/workflows/release.yml`, reusing CI before publishing the
+  runtime image with full commit SHA and `latest` tags.
+- Why: Publish only after that revision passes checks. Use GitHub's automatic
+  package token; no registry password in repo settings and no deployment step.
+- How to check: `actionlint`; after merge, inspect the `Release` workflow and GHCR
+  package. Publishing is intentionally not executed from this feature branch.
