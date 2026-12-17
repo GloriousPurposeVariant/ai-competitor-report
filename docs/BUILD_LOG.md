@@ -440,3 +440,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: Reject unstoreable request text with 422 before creating an analysis.
 - How to check: `docker compose run --rm dev python -m pytest
   tests/test_analysis_input.py --no-cov`; all 20 input validation tests pass.
+
+### feat: constrain research networking and workflow data retention
+- What: Enabled n8n DNS/IP SSRF protection, allowed only the API callback hostname,
+  exposed crypto/url helpers, disabled saved execution data and limited concurrency.
+- Why: Research must not reach private hosts or retain credentials/customer inputs
+  in execution history. The bundled workflow uses fixed public-provider URLs.
+- How to check: The real Docker n8n smoke run blocks private DNS and redirects,
+  respects robots rules, completes reports, and sends signed callbacks to the API.
