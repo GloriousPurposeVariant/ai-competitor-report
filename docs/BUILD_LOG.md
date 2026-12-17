@@ -132,3 +132,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   customer endpoints. Retain revoked/error records for later delivery history.
 - How to check: `docker compose run --rm dev`; tests use isolated, temporary schemas
   to exercise duplicate hashes, duplicate active connections and invalid owners/statuses.
+
+### feat: model analyses and deliveries with ownership constraints
+- What: Added analysis/report storage and delivery history with separate statuses,
+  composite foreign keys, fixed recipients and evidence required for sent deliveries.
+- Why: A delivery cannot reference another owner's analysis/connection or change
+  the analysis recipient, even if an application query is later implemented incorrectly.
+- How to check: `docker compose run --rm dev`; 34 tests pass, including cross-owner
+  links, recipient overrides, invalid status, missing sent evidence and independent states.
