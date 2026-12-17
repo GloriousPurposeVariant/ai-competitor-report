@@ -197,3 +197,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: `docker compose run --rm api alembic upgrade head`, then start the
   stack and seed. Runtime A/B checks passed without printing keys; rerun did not
   rotate keys. API UID is 10001; migration is 0001; all 52 tests pass.
+
+### ci: include migration code in type checking
+- What: Added `migrations` to CI's mypy command.
+- Why: Migration code now ships in the runtime and needs the same static checks
+  as application and maintenance scripts.
+- How to check: `docker compose run --rm dev mypy app scripts migrations` passes;
+  pytest includes migration round-trip and schema parity checks.
