@@ -330,3 +330,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   unavailable values and the distinction between facts and interpretation.
 - How to check: `docker compose run --rm dev python -m pytest
   tests/test_report_schemas.py --no-cov`; nine tests, Ruff and uncached mypy pass.
+
+### feat: validate report claims against collected evidence
+- What: Bound profiles to the requested companies, removed unsupported facts,
+  converted unsupported factual cells to unavailable and flagged omissions.
+- Why: Model-generated source metadata cannot authenticate a claim. Source titles
+  and timestamps come from collected pages with nonempty text; interpretations stay labeled.
+- How to check: `docker compose run --rm dev python -m pytest
+  tests/test_report_evidence.py --no-cov`; seven tests, Ruff and mypy pass.
