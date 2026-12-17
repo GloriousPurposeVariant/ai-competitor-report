@@ -307,3 +307,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: `docker compose config --quiet`; build api/dev, migrate, and start
   the stack. Disposable runtime checks passed for missing-workflow failure, signed
   fixtures, A/B isolation, all report formats, duplicates and live timeout recovery.
+
+### docs: explain the analysis lifecycle and signed workflow contract
+- What: Updated setup/request examples and documented callback payloads, HMAC,
+  retries, timeout recovery, safe HTML and the remaining M3/M4 boundaries.
+- Why: Make M2 reviewable without suggesting that transport fixtures perform
+  real research or email. State the limits of in-process background dispatch.
+- How to check: Follow README and requests.http; full Docker verification passes
+  with 131 tests and 90.40% app coverage. Runtime A/B and timeout checks pass.
