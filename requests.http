@@ -8,5 +8,16 @@ Accept: application/json
 GET {{baseUrl}}/openapi.json
 Accept: application/json
 
-# Authenticated analysis and delivery examples will be added in M1-M6.
-# Keep customer API keys in private client environment variables, not this file.
+# Set customerAKey and customerBKey in your HTTP client's private environment.
+# Never paste real keys into this tracked file.
+
+### Customer A's identity (M1)
+GET {{baseUrl}}/me
+Authorization: Bearer {{customerAKey}}
+
+### Customer B's identity (M1)
+GET {{baseUrl}}/me
+Authorization: Bearer {{customerBKey}}
+
+### Missing key returns 401 (M1)
+GET {{baseUrl}}/me

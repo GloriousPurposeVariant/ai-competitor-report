@@ -204,3 +204,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   as application and maintenance scripts.
 - How to check: `docker compose run --rm dev mypy app scripts migrations` passes;
   pytest includes migration round-trip and schema parity checks.
+
+### docs: explain customer setup authentication and data ownership
+- What: Updated README, request examples and design decisions for M1, including
+  migration/seed commands, private key handling, `/me` and remaining milestone boundaries.
+- Why: Make the full Docker setup and one-time seed behavior reviewable without
+  exposing keys or implying that analysis/email endpoints already exist.
+- How to check: Follow the M1 setup and A/B identity requests in README. Local
+  runtime verification passed; all 52 tests pass with 96.17% app coverage.

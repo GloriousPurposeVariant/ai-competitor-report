@@ -50,3 +50,29 @@ Record Gmail's message ID on success; do not equate it with proof of inbox recei
 - Google OAuth setup: user checklist and consent before M4 live verification.
 - Durable work dispatch, recovery and duplicate-send handling: M2/M4/M5.
 - Public research access limits and demonstration inputs: M3.
+
+## M1: identity and database constraints
+
+Keys contain a public customer UUID locator plus 32 random bytes. Store only an
+HMAC-SHA256 digest using a separate environment pepper. This is keyed SHA-256;
+random high-entropy API keys do not need password-style hashing. Compare digests
+with `hmac.compare_digest`. Never accept a request customer_id as identity.
+
+`GET /me` is a small verification endpoint for M1 and returns an explicit allowlist
+of public identity fields. All resource APIs in later milestones must reuse the
+authentication dependency and add authenticated-owner filters. M1 does not claim
+to implement report access controls for endpoints that do not yet exist.
+
+Use composite foreign keys to prevent a delivery from mixing owners or replacing
+an analysis recipient. A partial unique index allows one active Gmail connection
+per owner while retaining revoked/error records. A sent delivery needs a provider
+message ID and timestamp. Transactional status transitions remain M2/M4 work.
+
+The two demo customer IDs are stable. A transaction-level advisory lock serializes
+seed runs; successful repeats never rotate or reveal existing keys. Keys are printed
+only after commit. Changing the pepper requires reissuing every key; preserve it
+like the database's encryption configuration. Lost keys are not recoverable.
+
+Migrations run explicitly through the runtime image. Do not create tables at API
+startup. Tests migrate isolated schemas, exercise constraints there, then remove
+only those generated schemas. Production data is never a test fixture.

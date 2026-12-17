@@ -3,10 +3,10 @@
 A FastAPI backend and one reusable n8n workflow will produce evidence-backed
 competitor reports and send them through each customer's own connected Gmail.
 
-**Current milestone: M0, bootstrap only.** Docker, `/healthz`, settings, tests and
-CI/CD are implemented. Customer authentication, analysis, inference, workflow
-export and Gmail delivery arrive in M1-M6. No live external credentials are needed
-to run M0.
+**Current milestone: M1, data and customer authentication.** Docker, migrations,
+the four-table data model, API-key authentication, `/me`, `/healthz` and CI/CD are
+implemented. Analysis requests, inference and Gmail delivery arrive in M2-M6.
+No live external credentials are needed to run M1.
 
 ## Run the full local stack
 
@@ -20,16 +20,44 @@ No host Python, Node, PostgreSQL or n8n installation is needed.
    `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `N8N_DB_PASSWORD`, `N8N_ENCRYPTION_KEY`.
    Use at least 32 random bytes for the encryption key, encoded as hex or base64.
    Keep this key stable: n8n uses it to protect persisted credentials.
-3. Start the services:
+   Also set `API_KEY_PEPPER` to a separate random secret of at least 32 characters.
+   Keep the pepper stable: changing it invalidates all existing customer API keys.
+3. Build, migrate the application database, then start all services:
 
    ```sh
-   docker compose up --build -d --wait
+   docker compose build api
+   docker compose run --rm api alembic upgrade head
+   docker compose up -d --wait
    docker compose ps
    ```
 
 4. Check the API: `curl http://localhost:8000/healthz` returns `{"status":"ok"}`.
    On Windows PowerShell, use `curl.exe` or
    `Invoke-RestMethod http://localhost:8000/healthz`.
+
+5. Create Customer A and Customer B:
+
+   ```sh
+   docker compose run --rm api python -m scripts.seed_customers
+   ```
+
+   The command prints each new API key once. Save the keys privately; exclude this
+   output from logs, screenshots and recordings. Repeat runs keep existing keys
+   and do not print them again. The database stores only peppered hashes, so lost
+   keys cannot be recovered by rerunning the seed command. Key rotation is a later
+   administrative feature; do not change the pepper to recover an individual key.
+
+6. Put a saved key in a private terminal/client environment variable, then verify
+   that key's identity. Bash example:
+
+   ```sh
+   curl -H "Authorization: Bearer $CUSTOMER_A_API_KEY" http://localhost:8000/me
+   ```
+
+   PowerShell: `Invoke-RestMethod http://localhost:8000/me -Headers @{Authorization = "Bearer $env:CUSTOMER_A_API_KEY"}`.
+   Use Customer B's key to get B's identity. `/me` returns only id, name and created_at.
+   Missing or invalid keys return `401`; supplied body/query customer IDs are ignored.
+   Use `/docs`' Authorize button or [requests.http](requests.http) for manual checks.
 
 API docs: <http://localhost:8000/docs>. n8n: <http://localhost:5678>.
 The n8n owner account and workflow setup will be handled with a checklist in M3.
@@ -49,15 +77,16 @@ docker compose build dev
 docker compose run --rm dev
 docker compose run --rm --no-deps dev ruff check .
 docker compose run --rm --no-deps dev ruff format --check .
-docker compose run --rm --no-deps dev mypy app scripts
+docker compose run --rm --no-deps dev mypy app scripts migrations
 docker compose run --rm --no-deps dev python scripts/check_n8n_export.py
 docker compose run --rm --no-deps dev gitleaks git --redact /workspace
 docker compose run --rm --no-deps dev pre-commit run --all-files
 ```
 
 The default dev command runs pytest with PostgreSQL and requires at least 80%
-app coverage. `coverage.xml` is written locally and ignored by Git. The database
-smoke test uses a temporary table. When dependencies change, rebuild `dev`.
+app coverage. `coverage.xml` is written locally and ignored by Git. Model/auth tests
+use freshly migrated temporary schemas; they do not reset public application tables.
+Migration tests also verify downgrade/upgrade and model parity. When dependencies change, rebuild `dev`.
 The development service mounts the checkout so source edits are immediately visible.
 
 To enable Docker-based checks on every local commit:
@@ -88,6 +117,12 @@ flowchart LR
 PostgreSQL provides separate databases and users for the API and n8n. The n8n
 database user cannot connect to the application database. Future customer tokens
 belong only to the backend. See [design decisions](docs/DECISIONS.md).
+
+Customer API keys have a UUID locator and a random 256-bit secret. Authentication
+uses a constant-time HMAC-SHA256 comparison with `API_KEY_PEPPER`; the locator alone
+does not authenticate. Composite foreign keys bind deliveries to the same customer's
+analysis and connection and to the analysis's fixed recipient. Analysis and delivery
+states are separate; these data constraints do not yet implement the M2/M4 workflows.
 
 Inference will use `LLM_PROVIDER` (`gemini` or `anthropic`), `LLM_MODEL`, and
 `LLM_API_KEY` in M3. Your available Gemini free-tier access can be configured;
