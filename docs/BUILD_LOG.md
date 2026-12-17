@@ -354,3 +354,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   supplied Markdown. Existing transport Markdown is accepted only for compatibility.
 - How to check: `docker compose run --rm dev`; 153 tests pass with 92.53% coverage.
   Ruff and uncached mypy pass; callback tests cover malformed reports and removed claims.
+
+### feat: authenticate and validate reusable workflow inputs
+- What: Added tested n8n Code-node helpers for constant-time header authentication,
+  bounded input validation, fixed callback destinations and research-domain planning.
+- Why: One workflow accepts every customer's research inputs without carrying
+  recipients, API keys or caller identity into later nodes.
+- How to check: Run `node --test tests/n8n/input.test.cjs` in the pinned n8n Docker
+  image; four tests pass. The workflow helpers require no inference credentials.
