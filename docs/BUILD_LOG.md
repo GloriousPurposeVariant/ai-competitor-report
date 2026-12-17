@@ -179,3 +179,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
   must not prevent migration/seed commands from starting before inference is configured.
 - How to check: `docker compose run --rm dev`; all 49 tests pass. Invalid nonempty
   providers, ports and short peppers are still rejected; a missing pepper cannot authenticate.
+
+### feat: seed two demo customers without reissuing their keys
+- What: Added the Docker-runnable seed command and tests for stored hashes,
+  repeat runs, concurrent runs and missing pepper configuration.
+- Why: Print each new key only after its transaction commits. Stable demo IDs
+  and a transaction lock prevent duplicate customers or silent key rotation.
+- How to check: `docker compose run --rm dev`; seeding tests pass. After migrations,
+  run `python -m scripts.seed_customers` inside api; save first-run keys privately.
+  A second run returns existing customers without keys. Never record the first output.
