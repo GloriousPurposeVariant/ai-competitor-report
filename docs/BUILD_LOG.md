@@ -54,3 +54,13 @@ Entries accompany the commit they describe. Commands run from the repository roo
   Temporary tables disappear on commit; the test does not modify application data.
 - How to check: `docker compose run --rm dev python -m pytest tests/test_postgres.py --no-cov`.
   Full Compose suite: 20 passed, including this database check; app coverage 100%.
+
+### feat: reject embedded credentials in n8n workflow exports
+- What: Added `scripts/check_n8n_export.py` and 14 tests for safe references,
+  literal secrets, credential objects, pinned data, invalid JSON and redacted errors.
+- Why: Workflow exports are reviewable source code, not a place to save execution
+  data or tokens. This structural check complements gitleaks; it cannot prove that
+  arbitrary JavaScript or obfuscated strings contain no secrets.
+- How to check: `docker compose run --rm dev python scripts/check_n8n_export.py`;
+  `docker compose run --rm dev python -m pytest tests/test_n8n_export.py --no-cov`.
+  No export is expected until M3; `--require-export` makes a missing export fail.
