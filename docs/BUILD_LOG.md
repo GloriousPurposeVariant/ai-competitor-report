@@ -386,3 +386,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   without maintaining an independent handwritten report schema.
 - How to check: `docker compose run --rm dev python -m scripts.export_report_schema
   --check`; the schema drift test and Ruff checks pass.
+
+### feat: add configurable Gemini and Anthropic inference adapters
+- What: Added provider-specific HTTP bodies, a shared evidence-only prompt, native
+  JSON grammars, response normalization and eligibility for one output-repair attempt.
+- Why: Provider/model remain explicit environment choices. Quota, refusal and
+  truncation failures do not trigger retries or a paid-provider fallback.
+- How to check: Run `node --test tests/n8n/inference.test.cjs` in the pinned n8n
+  Docker image; six mocked provider tests pass without external inference calls.
