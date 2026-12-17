@@ -37,7 +37,7 @@ jobs:
           docker run --rm competitor-dev ruff check .
           docker run --rm competitor-dev ruff format --check .
       - name: Type check
-        run: docker run --rm competitor-dev mypy app scripts
+        run: docker run --rm competitor-dev mypy app scripts migrations
       - name: Test with PostgreSQL and coverage
         run: >-
           docker run --rm --network host -v "$PWD:/workspace"

@@ -108,3 +108,107 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Follow README from a fresh checkout; run `docker compose up --build
   -d --wait`, `docker compose run --build --rm dev`, and the public HTTP requests.
   Review the build log alongside the individual commits.
+
+### chore: add the async database and migration dependencies
+- What: Added SQLAlchemy 2.0 and Alembic, and moved asyncpg into runtime dependencies.
+  Updated the lockfile in the same commit so locked Docker builds remain valid.
+- Why: The API and migration commands both need the PostgreSQL driver in their
+  runtime image. Limit SQLAlchemy to the agreed 2.0 series.
+- How to check: `docker compose build dev api`; run the existing suite with
+  `docker compose run --rm dev` and the Ruff/mypy commands from README.
+
+### feat: manage async database sessions through the API lifespan
+- What: Added a redacted database URL builder, async engine/session dependency,
+  and startup/shutdown lifecycle. Added PostgreSQL settings and lifecycle tests.
+- Why: Each request gets its own session; uncommitted work rolls back on close.
+  SQL parameter values stay out of exceptions. Liveness does not open a DB connection.
+- How to check: `docker compose run --rm dev`; 23 tests pass with 100% app coverage.
+  Ruff, mypy and the runtime dependency build pass.
+
+### feat: model customers and their email connections
+- What: Added customer and Gmail connection models with unique key hashes,
+  owner foreign keys, status constraints and one active connection per owner/provider.
+- Why: Enforce identity and connection ownership in PostgreSQL before exposing
+  customer endpoints. Retain revoked/error records for later delivery history.
+- How to check: `docker compose run --rm dev`; tests use isolated, temporary schemas
+  to exercise duplicate hashes, duplicate active connections and invalid owners/statuses.
+
+### feat: model analyses and deliveries with ownership constraints
+- What: Added analysis/report storage and delivery history with separate statuses,
+  composite foreign keys, fixed recipients and evidence required for sent deliveries.
+- Why: A delivery cannot reference another owner's analysis/connection or change
+  the analysis recipient, even if an application query is later implemented incorrectly.
+- How to check: `docker compose run --rm dev`; 34 tests pass, including cross-owner
+  links, recipient overrides, invalid status, missing sent evidence and independent states.
+
+### feat: configure Alembic for async PostgreSQL migrations
+- What: Added the Alembic config, async environment and revision template.
+- Why: Read credentials through Settings, avoid putting a DSN in the ini file,
+  and support an existing transaction for isolated migration tests.
+- How to check: Run `alembic current` against PostgreSQL and
+  `alembic upgrade head --sql` inside dev with DB settings supplied. Both pass;
+  no schema revision has been added in this scaffold commit.
+
+### feat: migrate the customer analysis and delivery schema
+- What: Added revision `0001` and an upgrade/downgrade/model-parity test.
+  Model constraint tests now create their tables through Alembic, not create_all.
+- Why: Test the same schema a clean installation receives. Composite ownership
+  constraints and indexes must survive both migration directions.
+- How to check: `docker compose run --rm dev`; 35 tests pass. The migration test
+  upgrades, compares model metadata, downgrades, upgrades again and runs Alembic check.
+
+### feat: generate and verify peppered customer API keys
+- What: Added random 256-bit API keys with a public UUID locator, HMAC-SHA256
+  digests and constant-time comparison. Settings validates the secret pepper length.
+- Why: Store only a digest; the UUID alone never authenticates a caller. HMAC is
+  the standard keyed SHA-256 construction, avoiding custom pepper concatenation.
+- How to check: `docker compose run --rm dev`; 42 tests pass, including wrong
+  suffix, changed owner, changed pepper, malformed keys and secret-safe settings.
+
+### feat: authenticate customers and expose their own identity
+- What: Added the bearer-key dependency and `GET /me`, returning only id, name
+  and created_at. Missing/malformed/unknown/wrong keys consistently return 401.
+- Why: Resolve the customer exclusively from a verified key. Request body/query
+  customer IDs cannot select another identity; hashes and credentials never appear.
+- How to check: `docker compose run --rm dev`; A/B endpoint tests cover attempted
+  identity overrides, all invalid-key cases and fail-closed behavior without a pepper.
+
+### fix: use defaults for optional blank environment values
+- What: Enabled empty-value handling in Settings and extended the dotenv test.
+- Why: The names-only template contains blank optional LLM fields. Copying it
+  must not prevent migration/seed commands from starting before inference is configured.
+- How to check: `docker compose run --rm dev`; all 49 tests pass. Invalid nonempty
+  providers, ports and short peppers are still rejected; a missing pepper cannot authenticate.
+
+### feat: seed two demo customers without reissuing their keys
+- What: Added the Docker-runnable seed command and tests for stored hashes,
+  repeat runs, concurrent runs and missing pepper configuration.
+- Why: Print each new key only after its transaction commits. Stable demo IDs
+  and a transaction lock prevent duplicate customers or silent key rotation.
+- How to check: `docker compose run --rm dev`; seeding tests pass. After migrations,
+  run `python -m scripts.seed_customers` inside api; save first-run keys privately.
+  A second run returns existing customers without keys. Never record the first output.
+
+### feat: run migrations and customer seeding from the Docker runtime
+- What: Included Alembic/scripts in the non-root runtime image and passed DB/pepper
+  settings explicitly to API/dev containers. Added the new empty pepper variable.
+- Why: No host Python is required. n8n does not receive the API-key pepper.
+  Keep dotenv tests independent of the container's configured pepper.
+- How to check: `docker compose run --rm api alembic upgrade head`, then start the
+  stack and seed. Runtime A/B checks passed without printing keys; rerun did not
+  rotate keys. API UID is 10001; migration is 0001; all 52 tests pass.
+
+### ci: include migration code in type checking
+- What: Added `migrations` to CI's mypy command.
+- Why: Migration code now ships in the runtime and needs the same static checks
+  as application and maintenance scripts.
+- How to check: `docker compose run --rm dev mypy app scripts migrations` passes;
+  pytest includes migration round-trip and schema parity checks.
+
+### docs: explain customer setup authentication and data ownership
+- What: Updated README, request examples and design decisions for M1, including
+  migration/seed commands, private key handling, `/me` and remaining milestone boundaries.
+- Why: Make the full Docker setup and one-time seed behavior reviewable without
+  exposing keys or implying that analysis/email endpoints already exist.
+- How to check: Follow the M1 setup and A/B identity requests in README. Local
+  runtime verification passed; all 52 tests pass with 96.17% app coverage.

@@ -14,6 +14,7 @@ def test_settings_load_env_without_exposing_secrets(
     credential = secrets.token_urlsafe(24)
     monkeypatch.setenv("DB_PASSWORD", credential)
     monkeypatch.setenv("LLM_API_KEY", credential)
+    monkeypatch.setenv("API_KEY_PEPPER", credential)
     monkeypatch.setenv("LLM_PROVIDER", "anthropic")
     monkeypatch.setenv("LLM_MODEL", "chosen-by-user")
 
@@ -31,11 +32,20 @@ def test_settings_read_dotenv_and_ignore_other_service_fields(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / ".env").write_text("DB_PORT=5433\nN8N_PORT=5678\n", encoding="utf-8")
-    assert Settings().db_port == 5433
+    monkeypatch.delenv("API_KEY_PEPPER", raising=False)
+    (tmp_path / ".env").write_text(
+        "DB_PORT=5433\nN8N_PORT=5678\nLLM_PROVIDER=\nAPI_KEY_PEPPER=\n", encoding="utf-8"
+    )
+    settings = Settings()
+    assert settings.db_port == 5433
+    assert settings.llm_provider == "gemini"
+    assert settings.api_key_pepper is None
 
 
-@pytest.mark.parametrize("name,value", [("DB_PORT", "0"), ("LLM_PROVIDER", "unsupported")])
+@pytest.mark.parametrize(
+    "name,value",
+    [("DB_PORT", "0"), ("LLM_PROVIDER", "unsupported"), ("API_KEY_PEPPER", "short")],
+)
 def test_settings_reject_invalid_configuration(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str, value: str
 ) -> None:
