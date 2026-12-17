@@ -448,3 +448,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
   in execution history. The bundled workflow uses fixed public-provider URLs.
 - How to check: The real Docker n8n smoke run blocks private DNS and redirects,
   respects robots rules, completes reports, and sends signed callbacks to the API.
+
+### test: prepare isolated workflow fixtures without live credentials
+- What: Added a Docker command that creates an ignored offline workflow copy and
+  random disposable environment, plus an explicit scripts package for typing.
+- Why: Repeatable engine checks must never use live inference or overwrite the
+  user's environment. Only test provider URLs and synthetic-data retention differ.
+- How to check: Run `python -m scripts.prepare_workflow_test` in the dev image.
+  It creates `.tmp/workflow-test.env` without printing or replacing existing secrets;
+  uncached mypy passes across 30 application, script and migration files.
