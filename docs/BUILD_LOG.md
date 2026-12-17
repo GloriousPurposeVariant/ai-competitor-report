@@ -234,3 +234,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   overwritten by a late callback, dispatch error or timeout.
 - How to check: `docker compose run --rm dev`; 77 tests pass, including competing
   claims, wrong-owner updates, illegal transitions and preservation of completed reports.
+
+### feat: dispatch research inputs to n8n with bounded retries
+- What: Added validated service settings and an httpx client with a total attempt
+  deadline, header authentication and an explicit research-only payload.
+- Why: Recipients/customer credentials never reach n8n. Retry only connection
+  failures and 429s; ambiguous read/write/5xx failures could already have started work.
+- How to check: `docker compose run --rm dev`; 92 tests pass. respx verifies payloads,
+  recovery, retry exhaustion, rejection, redirects, timeout and missing configuration.
