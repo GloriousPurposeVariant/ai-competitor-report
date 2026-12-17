@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     n8n_request_timeout_seconds: float = Field(default=10, gt=0, le=60)
     n8n_max_attempts: int = Field(default=3, ge=1, le=5)
     n8n_retry_delay_seconds: float = Field(default=1, ge=0, le=10)
+    analysis_timeout_minutes: float = Field(default=15, ge=1, le=1440)
+    queued_timeout_minutes: float = Field(default=1, ge=1, le=60)
+    reaper_interval_seconds: float = Field(default=30, gt=0, le=300)
+    reaper_enabled: bool = False
 
     @field_validator("n8n_webhook_url", "internal_api_base_url")
     @classmethod

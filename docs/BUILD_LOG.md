@@ -278,3 +278,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   callbacks and late failures preserve the first terminal result; email stays separate.
 - How to check: `docker compose run --rm dev python -m pytest
   tests/test_callbacks.py --no-cov`; 14 tests pass, plus the eight schema tests.
+
+### feat: expire abandoned analysis work with a bounded reaper
+- What: Added configured running/queued deadlines, bounded batches and row locks
+  that let multiple reapers safely skip work already held by another transaction.
+- Why: Missing callbacks become n8n_timeout; lost in-process dispatch becomes
+  dispatch_timeout. Completed reports are never retried or overwritten.
+- How to check: `docker compose run --rm dev python -m pytest tests/test_reaper.py
+  --no-cov`; four tests pass for deadlines, concurrent workers, locks and storage errors.
