@@ -164,3 +164,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   the standard keyed SHA-256 construction, avoiding custom pepper concatenation.
 - How to check: `docker compose run --rm dev`; 42 tests pass, including wrong
   suffix, changed owner, changed pepper, malformed keys and secret-safe settings.
+
+### feat: authenticate customers and expose their own identity
+- What: Added the bearer-key dependency and `GET /me`, returning only id, name
+  and created_at. Missing/malformed/unknown/wrong keys consistently return 401.
+- Why: Resolve the customer exclusively from a verified key. Request body/query
+  customer IDs cannot select another identity; hashes and credentials never appear.
+- How to check: `docker compose run --rm dev`; A/B endpoint tests cover attempted
+  identity overrides, all invalid-key cases and fail-closed behavior without a pepper.
