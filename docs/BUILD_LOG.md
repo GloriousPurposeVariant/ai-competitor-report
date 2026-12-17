@@ -23,3 +23,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   dependency metadata so the preceding API commit stays easy to review.
 - How to check: `uv sync --locked` followed by `uv run --locked pytest` in the
   Python 3.12 container. The locked dependencies passed all bootstrap checks.
+
+### feat: add validated settings and an empty environment template
+- What: Added `app/config.py`, configuration tests, and `.env.example` with names
+  only. Provider/model are configurable; secret fields use Pydantic `SecretStr`.
+- Why: Establish one settings contract without needing live inference or Google
+  credentials. Permit other Compose service variables in the shared local file.
+- How to check: Run `uv run ruff check .`, `uv run ruff format --check .`,
+  `uv run mypy`, and `uv run pytest` inside the Python 3.12 container.
