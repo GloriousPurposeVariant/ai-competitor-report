@@ -67,6 +67,7 @@ services:
       DB_NAME: competitor
       DB_USER: competitor
       DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
+      API_KEY_PEPPER: ${API_KEY_PEPPER:?Set API_KEY_PEPPER in .env}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
       interval: 5s
@@ -83,6 +84,9 @@ services:
         condition: service_healthy
     environment:
       APP_ENV: test
+      DB_HOST: postgres
+      DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
+      API_KEY_PEPPER: ${API_KEY_PEPPER:?Set API_KEY_PEPPER in .env}
       TEST_DB_HOST: postgres
       TEST_DB_USER: competitor
       TEST_DB_NAME: competitor

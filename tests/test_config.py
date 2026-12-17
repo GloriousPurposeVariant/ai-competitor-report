@@ -32,6 +32,7 @@ def test_settings_read_dotenv_and_ignore_other_service_fields(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("API_KEY_PEPPER", raising=False)
     (tmp_path / ".env").write_text(
         "DB_PORT=5433\nN8N_PORT=5678\nLLM_PROVIDER=\nAPI_KEY_PEPPER=\n", encoding="utf-8"
     )

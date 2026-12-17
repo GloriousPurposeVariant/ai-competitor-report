@@ -188,3 +188,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: `docker compose run --rm dev`; seeding tests pass. After migrations,
   run `python -m scripts.seed_customers` inside api; save first-run keys privately.
   A second run returns existing customers without keys. Never record the first output.
+
+### feat: run migrations and customer seeding from the Docker runtime
+- What: Included Alembic/scripts in the non-root runtime image and passed DB/pepper
+  settings explicitly to API/dev containers. Added the new empty pepper variable.
+- Why: No host Python is required. n8n does not receive the API-key pepper.
+  Keep dotenv tests independent of the container's configured pepper.
+- How to check: `docker compose run --rm api alembic upgrade head`, then start the
+  stack and seed. Runtime A/B checks passed without printing keys; rerun did not
+  rotate keys. API UID is 10001; migration is 0001; all 52 tests pass.
