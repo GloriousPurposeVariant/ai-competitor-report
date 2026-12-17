@@ -394,3 +394,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   truncation failures do not trigger retries or a paid-provider fallback.
 - How to check: Run `node --test tests/n8n/inference.test.cjs` in the pinned n8n
   Docker image; six mocked provider tests pass without external inference calls.
+
+### feat: sign workflow callbacks without exposing provider errors
+- What: Added exact-byte HMAC callback construction for completed reports and safe
+  failure codes, with the analysis identity inside the signed body.
+- Why: Send no shared key or raw provider error in workflow output; backend
+  idempotency makes repeated delivery of the same signed result safe.
+- How to check: Run `node --test tests/n8n/callback.test.cjs` in the pinned n8n
+  Docker image; Unicode signing, secret absence and sanitized failure tests pass.
