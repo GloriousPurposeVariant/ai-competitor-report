@@ -79,7 +79,7 @@ docker compose build dev
 docker compose run --rm dev
 docker compose run --rm --no-deps dev ruff check .
 docker compose run --rm --no-deps dev ruff format --check .
-docker compose run --rm --no-deps dev mypy app scripts migrations
+docker compose run --rm --no-deps dev mypy --no-incremental app scripts migrations
 docker compose run --rm --no-deps dev python scripts/check_n8n_export.py
 docker compose run --rm --no-deps dev gitleaks git --redact /workspace
 docker compose run --rm --no-deps dev pre-commit run --all-files

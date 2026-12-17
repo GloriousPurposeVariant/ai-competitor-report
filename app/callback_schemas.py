@@ -48,10 +48,7 @@ class FailedCallback(CallbackBase):
 
 
 CallbackResult = Annotated[CompletedCallback | FailedCallback, Field(discriminator="status")]
-# TypeAdapter supports union annotations at runtime; mypy expects a concrete class here.
-callback_adapter: TypeAdapter[CompletedCallback | FailedCallback] = TypeAdapter(
-    CallbackResult  # type: ignore[arg-type]
-)
+callback_adapter: TypeAdapter[CompletedCallback | FailedCallback] = TypeAdapter(CallbackResult)
 
 
 def sign_callback(body: bytes, secret: SecretStr) -> str:

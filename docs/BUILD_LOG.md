@@ -315,3 +315,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
   real research or email. State the limits of in-process background dispatch.
 - How to check: Follow README and requests.http; full Docker verification passes
   with 131 tests and 90.40% app coverage. Runtime A/B and timeout checks pass.
+
+### fix: remove the callback typing suppression rejected by clean CI
+- What: Removed a type-ignore accepted by the local incremental cache but rejected
+  as unused by clean CI. README now uses an uncached mypy command.
+- Why: The typed Pydantic adapter already checks correctly without a suppression.
+- How to check: `docker compose run --rm dev mypy --no-incremental app scripts
+  migrations`; rerun the 22 callback/schema tests and inspect the updated PR checks.
