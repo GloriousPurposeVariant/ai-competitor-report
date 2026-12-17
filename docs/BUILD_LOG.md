@@ -286,3 +286,9 @@ Entries accompany the commit they describe. Commands run from the repository roo
   dispatch_timeout. Completed reports are never retried or overwritten.
 - How to check: `docker compose run --rm dev python -m pytest tests/test_reaper.py
   --no-cov`; four tests pass for deadlines, concurrent workers, locks and storage errors.
+
+### feat: manage the timeout reaper with API startup and shutdown
+- What: Start the reaper when enabled and cancel/await it before disposing the engine.
+- Why: Keep recovery running with the API while letting isolated tests disable it.
+- How to check: `docker compose run --rm dev`; 130 tests pass with 90.40% coverage,
+  including explicit startup/shutdown cancellation. Ruff and mypy pass.

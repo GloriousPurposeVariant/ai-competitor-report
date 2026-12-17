@@ -1,5 +1,6 @@
+import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -11,6 +12,7 @@ from app.callbacks import router as callbacks_router
 from app.config import Settings
 from app.db import create_engine
 from app.identity import router as identity_router
+from app.reaper import reap_forever
 
 
 @asynccontextmanager
@@ -19,9 +21,18 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     engine = create_engine(settings)
     application.state.settings = settings
     application.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    reaper = (
+        asyncio.create_task(reap_forever(application.state.session_factory, settings))
+        if settings.reaper_enabled
+        else None
+    )
     try:
         yield
     finally:
+        if reaper is not None:
+            reaper.cancel()
+            with suppress(asyncio.CancelledError):
+                await reaper
         await engine.dispose()
 
 

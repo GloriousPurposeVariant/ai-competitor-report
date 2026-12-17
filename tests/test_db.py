@@ -1,3 +1,4 @@
+import asyncio
 import secrets
 
 from fastapi import Request
@@ -37,3 +38,20 @@ async def test_api_lifespan_initializes_and_disposes_the_engine() -> None:
     async with lifespan(app):
         assert isinstance(app.state.settings, Settings)
         assert app.state.session_factory.kw["expire_on_commit"] is False
+
+
+async def test_api_lifespan_stops_the_enabled_reaper(monkeypatch) -> None:
+    started, stopped = asyncio.Event(), asyncio.Event()
+
+    async def reaper(factory, settings):
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            stopped.set()
+
+    monkeypatch.setenv("REAPER_ENABLED", "true")
+    monkeypatch.setattr("app.main.reap_forever", reaper)
+    async with lifespan(app):
+        await asyncio.wait_for(started.wait(), timeout=1)
+    assert stopped.is_set()
