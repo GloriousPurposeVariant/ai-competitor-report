@@ -116,3 +116,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   runtime image. Limit SQLAlchemy to the agreed 2.0 series.
 - How to check: `docker compose build dev api`; run the existing suite with
   `docker compose run --rm dev` and the Ruff/mypy commands from README.
+
+### feat: manage async database sessions through the API lifespan
+- What: Added a redacted database URL builder, async engine/session dependency,
+  and startup/shutdown lifecycle. Added PostgreSQL settings and lifecycle tests.
+- Why: Each request gets its own session; uncommitted work rolls back on close.
+  SQL parameter values stay out of exceptions. Liveness does not open a DB connection.
+- How to check: `docker compose run --rm dev`; 23 tests pass with 100% app coverage.
+  Ruff, mypy and the runtime dependency build pass.
