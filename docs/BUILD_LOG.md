@@ -82,3 +82,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   Reference: https://www.postgresql.org/docs/release/16.16/
 - How to check: `docker compose up -d --wait`, then `docker compose run --rm dev`.
   The real PostgreSQL transaction/JSONB test must pass on the updated container.
+
+### ci: check every push and pull request in Docker
+- What: Added `.github/workflows/ci.yml` with pinned Actions, PostgreSQL 16.16,
+  lint/format, mypy, pytest/coverage artifact, history scan, export check and image build.
+- Why: Reuse the local dev image and exercise real PostgreSQL. The ephemeral CI
+  database uses trust authentication on runner loopback; no stored CI password.
+- How to check: `actionlint`; push the branch and inspect its `CI / quality` job.
+  Equivalent local checks pass with 20 tests and 100% coverage of the M0 app.
