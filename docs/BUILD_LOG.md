@@ -156,3 +156,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   constraints and indexes must survive both migration directions.
 - How to check: `docker compose run --rm dev`; 35 tests pass. The migration test
   upgrades, compares model metadata, downgrades, upgrades again and runs Alembic check.
+
+### feat: generate and verify peppered customer API keys
+- What: Added random 256-bit API keys with a public UUID locator, HMAC-SHA256
+  digests and constant-time comparison. Settings validates the secret pepper length.
+- Why: Store only a digest; the UUID alone never authenticates a caller. HMAC is
+  the standard keyed SHA-256 construction, avoiding custom pepper concatenation.
+- How to check: `docker compose run --rm dev`; 42 tests pass, including wrong
+  suffix, changed owner, changed pepper, malformed keys and secret-safe settings.

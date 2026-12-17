@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     db_name: str = "competitor"
     db_user: str = "competitor"
     db_password: SecretStr | None = None
+    api_key_pepper: SecretStr | None = Field(default=None, min_length=32)
     llm_provider: Literal["gemini", "anthropic"] = "gemini"
     llm_model: str = ""
     llm_api_key: SecretStr | None = None
