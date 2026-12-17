@@ -212,3 +212,9 @@ Entries accompany the commit they describe. Commands run from the repository roo
   exposing keys or implying that analysis/email endpoints already exist.
 - How to check: Follow the M1 setup and A/B identity requests in README. Local
   runtime verification passed; all 52 tests pass with 96.17% app coverage.
+
+### chore: add HTTP dispatch and email validation dependencies
+- What: Moved httpx into runtime dependencies and added email-validator and respx.
+- Why: Validate recipients without DNS checks and test n8n HTTP calls without live
+  external services. Keep the lockfile consistent with each buildable commit.
+- How to check: Build api/dev and run the existing Docker suite, Ruff and mypy.
