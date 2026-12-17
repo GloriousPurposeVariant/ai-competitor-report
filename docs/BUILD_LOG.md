@@ -338,3 +338,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   and timestamps come from collected pages with nonempty text; interpretations stay labeled.
 - How to check: `docker compose run --rm dev python -m pytest
   tests/test_report_evidence.py --no-cov`; seven tests, Ruff and mypy pass.
+
+### feat: render consistent Markdown and HTML from validated reports
+- What: Added readable report sections, comparison tables, numbered source links,
+  fact/interpretation labels and escaped model text in both output formats.
+- Why: Generate saved formats from one accepted JSON report. Never trust model HTML
+  or let model text inject active markup into report pages or future email bodies.
+- How to check: `docker compose run --rm dev python -m pytest
+  tests/test_report_renderer.py --no-cov`; three rendering/security tests pass.
