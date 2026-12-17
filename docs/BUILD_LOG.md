@@ -64,3 +64,14 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: `docker compose run --rm dev python scripts/check_n8n_export.py`;
   `docker compose run --rm dev python -m pytest tests/test_n8n_export.py --no-cov`.
   No export is expected until M3; `--require-export` makes a missing export fail.
+
+### chore: run pre-commit checks through the development container
+- What: Added Ruff, gitleaks, export, end-of-file, JSON and YAML hooks. The dev
+  image includes gitleaks and Git; `.githooks/pre-commit` invokes Docker Compose.
+- Why: Contributors need only Git and Docker. Use the same locked Ruff as CI,
+  and keep development utilities out of the runtime image. Gitleaks mistook the
+  variable name after an empty dotenv assignment for a secret; the allowlist
+  matches only that exact name in `.env.example`, never a credential value.
+- How to check: `docker compose build dev`, then
+  `docker compose run --rm --no-deps dev pre-commit run --all-files`.
+  Opt in locally with `git config core.hooksPath .githooks` after creating `.env`.
