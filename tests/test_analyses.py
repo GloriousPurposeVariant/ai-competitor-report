@@ -1,4 +1,5 @@
 import json
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import httpx
@@ -7,7 +8,7 @@ import respx
 from sqlalchemy import func, select
 
 from app.main import app
-from app.models import Analysis
+from app.models import Analysis, EmailConnection, EmailDelivery
 
 
 @pytest.fixture
@@ -125,3 +126,41 @@ async def test_report_formats(authenticated_api, format, media):
     assert (
         await client.get(path + "/report", params={"format": format}, headers=headers)
     ).status_code == 409
+
+
+async def test_latest_delivery_failure_does_not_change_completed_analysis(authenticated_api):
+    client, keys = authenticated_api
+    async with app.state.session_factory.begin() as session:
+        record = Analysis(
+            customer_id=keys[0][0],
+            input={},
+            recipient_email="r@example.com",
+            status="completed",
+            report_json={"summary": "done"},
+        )
+        connection = EmailConnection(
+            customer_id=keys[0][0],
+            sender_email="sender@example.com",
+            encrypted_refresh_token="unused-test-placeholder",
+        )
+        session.add_all([record, connection])
+        await session.flush()
+        now = datetime.now(UTC)
+        for status, created in [("queued", now - timedelta(seconds=1)), ("failed", now)]:
+            session.add(
+                EmailDelivery(
+                    analysis_id=record.id,
+                    customer_id=keys[0][0],
+                    connection_id=connection.id,
+                    sender_email=connection.sender_email,
+                    recipient_email=record.recipient_email,
+                    status=status,
+                    created_at=created,
+                )
+            )
+    response = await client.get(
+        f"/analyses/{record.id}", headers={"Authorization": f"Bearer {keys[0][1]}"}
+    )
+    assert response.json()["status"] == "completed"
+    assert response.json()["delivery_status"] == "failed"
+    assert response.json()["report_json"] == {"summary": "done"}

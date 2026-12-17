@@ -292,3 +292,9 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: Keep recovery running with the API while letting isolated tests disable it.
 - How to check: `docker compose run --rm dev`; 130 tests pass with 90.40% coverage,
   including explicit startup/shutdown cancellation. Ruff and mypy pass.
+
+### test: keep latest delivery status separate from analysis results
+- What: Added an endpoint test with multiple delivery attempts and a completed report.
+- Why: A failed latest delivery must remain visible without changing analysis completion.
+- How to check: `docker compose run --rm dev python -m pytest tests/test_analyses.py
+  --no-cov`; all seven endpoint tests pass, with Ruff and mypy clean.
