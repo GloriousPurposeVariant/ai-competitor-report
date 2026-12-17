@@ -466,3 +466,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Follow the offline commands in `docs/n8n.md`. Eight Gemini scenarios
   and the Anthropic branch pass without live inference; all three report formats
   are readable only by their owner and delivery stays not_requested.
+
+### ci: require the workflow export and run both offline inference adapters
+- What: Added schema/export drift checks, pinned Node tests and the isolated n8n
+  engine smoke run to CI. The export checker now distinguishes workflows from schemas.
+- Why: A report schema alone must not satisfy the required workflow artifact, and
+  each pushed revision should exercise actual node wiring without paid credentials.
+- How to check: Docker checks pass: 162 Python tests, 92.45% app coverage, 21 Node
+  tests, uncached mypy, export/schema checks, and the clean-volume engine smoke run.
