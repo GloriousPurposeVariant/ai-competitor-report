@@ -418,3 +418,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
   annotation titles. Otherwise required fields could contradict additionalProperties.
 - How to check: The six Docker Node inference tests pass, including the exported
   ReportSource title field. Backend validation retains the full original constraints.
+
+### fix: reject report text that PostgreSQL cannot store
+- What: Added UTF-8/null-character validation to report prose and collected source text.
+- Why: Malformed model text must fail validation cleanly rather than produce a
+  database error after an otherwise valid signed callback.
+- How to check: Docker schema/callback/export tests pass (29 cases), including
+  null characters and unpaired Unicode surrogates; schema generation remains unchanged.

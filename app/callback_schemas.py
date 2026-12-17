@@ -12,9 +12,11 @@ from pydantic import (
     JsonValue,
     SecretStr,
     TypeAdapter,
+    field_validator,
 )
 
 from app.analysis_schemas import PublicUrl
+from app.text_validation import safe_text
 
 
 class CallbackIdentity(BaseModel):
@@ -32,6 +34,11 @@ class Source(BaseModel):
     title: str = Field(min_length=1, max_length=500)
     fetched_at: AwareDatetime
     snippet: str | None = Field(default=None, max_length=5000)
+
+    @field_validator("title", "snippet")
+    @classmethod
+    def require_database_safe_text(cls, value: str | None) -> str | None:
+        return safe_text(value) if value is not None else None
 
 
 class CompletedCallback(CallbackBase):
