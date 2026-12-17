@@ -16,3 +16,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
   n8n or PostgreSQL; their availability is handled by later feature endpoints.
 - How to check: In the Python 3.12 uv container, run `uv run ruff check .`,
   `uv run ruff format --check .`, `uv run mypy`, `uv run pytest`, and `uv build`.
+
+### chore: lock Python dependencies for repeatable builds
+- What: Added the generated `uv.lock` separately from handwritten application code.
+- Why: Docker and CI resolve identical dependency versions; isolate generated
+  dependency metadata so the preceding API commit stays easy to review.
+- How to check: `uv sync --locked` followed by `uv run --locked pytest` in the
+  Python 3.12 container. The locked dependencies passed all bootstrap checks.
