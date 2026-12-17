@@ -140,3 +140,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   the analysis recipient, even if an application query is later implemented incorrectly.
 - How to check: `docker compose run --rm dev`; 34 tests pass, including cross-owner
   links, recipient overrides, invalid status, missing sent evidence and independent states.
+
+### feat: configure Alembic for async PostgreSQL migrations
+- What: Added the Alembic config, async environment and revision template.
+- Why: Read credentials through Settings, avoid putting a DSN in the ini file,
+  and support an existing transaction for isolated migration tests.
+- How to check: Run `alembic current` against PostgreSQL and
+  `alembic upgrade head --sql` inside dev with DB settings supplied. Both pass;
+  no schema revision has been added in this scaffold commit.
