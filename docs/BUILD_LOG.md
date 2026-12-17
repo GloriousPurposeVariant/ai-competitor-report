@@ -38,3 +38,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
   LF endings make shell scripts portable between Windows checkout and Linux Docker.
 - How to check: `git check-ignore .env .env.local .tmp/example`; `git diff --check`.
   Existing five application tests and the package build remain green.
+
+### feat: run the API PostgreSQL and n8n in Docker Compose
+- What: Added runtime/development image stages, the full Compose stack, and a
+  database initialization script with separate app/n8n owners and databases.
+- Why: Host Python/Node are unnecessary. The runtime uses a non-root user, only
+  local API/n8n ports are published, and n8n cannot connect to the app database.
+- How to check: Fill the four infrastructure variables in `.env`, then run
+  `docker compose up --build -d --wait` and `docker compose run --build --rm dev`.
+  Open `http://localhost:8000/healthz` and `http://localhost:5678/healthz`.
