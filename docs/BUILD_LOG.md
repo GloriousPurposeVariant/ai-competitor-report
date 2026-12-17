@@ -53,7 +53,7 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: Verify the selected database and driver rather than substituting SQLite.
   Temporary tables disappear on commit; the test does not modify application data.
 - How to check: `docker compose run --rm dev python -m pytest tests/test_postgres.py --no-cov`.
-  Full Compose suite: 20 passed, including this database check; app coverage 100%.
+  The PostgreSQL smoke check passes; app coverage remains 100%.
 
 ### feat: reject embedded credentials in n8n workflow exports
 - What: Added `scripts/check_n8n_export.py` and 14 tests for safe references,
@@ -98,3 +98,13 @@ Entries accompany the commit they describe. Commands run from the repository roo
   package token; no registry password in repo settings and no deployment step.
 - How to check: `actionlint`; after merge, inspect the `Release` workflow and GHCR
   package. Publishing is intentionally not executed from this feature branch.
+
+### docs: explain Docker setup checks and milestone boundaries
+- What: Expanded `README.md` and added `requests.http` with the implemented public
+  endpoints. Documented local secrets, Docker-only checks/hooks, inference settings,
+  CI/CD, branch protection, and the remaining milestones.
+- Why: A reviewer can run M0 without host Python or live API credentials and can
+  distinguish working bootstrap features from planned analysis/email integration.
+- How to check: Follow README from a fresh checkout; run `docker compose up --build
+  -d --wait`, `docker compose run --build --rm dev`, and the public HTTP requests.
+  Review the build log alongside the individual commits.
