@@ -226,3 +226,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   fields. URL syntax checks do not replace M3 DNS/redirect checks at fetch time.
 - How to check: `docker compose run --rm dev`; 70 tests pass, including description-only
   input, invalid email/priorities/counts and credentialed/private URLs.
+
+### feat: enforce atomic analysis status transitions
+- What: Added the explicit state graph, safe failure messages and owner-scoped
+  compare-and-update transitions with server timestamps.
+- Why: Only one worker can claim a queued row. Terminal results cannot be
+  overwritten by a late callback, dispatch error or timeout.
+- How to check: `docker compose run --rm dev`; 77 tests pass, including competing
+  claims, wrong-owner updates, illegal transitions and preservation of completed reports.
