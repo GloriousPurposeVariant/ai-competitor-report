@@ -425,3 +425,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
   database error after an otherwise valid signed callback.
 - How to check: Docker schema/callback/export tests pass (29 cases), including
   null characters and unpaired Unicode surrogates; schema generation remains unchanged.
+
+### feat: add the importable competitive analysis workflow
+- What: Added the generated single-workflow JSON and a test parsing every embedded
+  Code node in the pinned n8n JavaScript runtime.
+- Why: Provide a concrete import artifact while retaining small, tested source files
+  for review. It uses environment references and contains no saved execution data.
+- How to check: Build/check with `python -m scripts.build_workflow` in dev, scan with
+  `check_n8n_export.py --require-export`, then import into n8n. Offline engine runs
+  have completed A/B reports, one repair and a quota failure. User UI round-trip is pending.
