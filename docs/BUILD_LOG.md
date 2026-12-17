@@ -262,3 +262,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   Hide other owners with 404 and keep incomplete reports unavailable.
 - How to check: `docker compose run --rm dev python -m pytest tests/test_analyses.py
   --no-cov`; six endpoint tests pass with fake n8n. Ruff and mypy pass.
+
+### feat: define the signed n8n callback transport contract
+- What: Added bounded success/failure envelopes, source metadata and raw-body
+  HMAC-SHA256 helpers. Failures accept known codes, never arbitrary upstream text.
+- Why: Bind callback identity inside the signature and reject malformed transport.
+  Full report structure and evidence validation remain explicitly scoped to M3.
+- How to check: `docker compose run --rm dev python -m pytest
+  tests/test_callback_schemas.py --no-cov`; eight tests pass, plus Ruff and mypy.
