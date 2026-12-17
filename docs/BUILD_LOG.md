@@ -362,3 +362,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   recipients, API keys or caller identity into later nodes.
 - How to check: Run `node --test tests/n8n/input.test.cjs` in the pinned n8n Docker
   image; four tests pass. The workflow helpers require no inference credentials.
+
+### feat: plan polite research from robots rules
+- What: Added agent-group selection, Allow/Disallow precedence, wildcard/end rules,
+  path normalization, crawl-delay handling and bounded official-site page planning.
+- Why: Skip unavailable/blocked robots responses and sites whose requested delay
+  exceeds the run budget. Missing robots (404/410) permits the small fixed path set.
+- How to check: Run `node --test tests/n8n/robots.test.cjs` in the pinned n8n
+  Docker image; five tests pass, including restrictive and malformed responses.
