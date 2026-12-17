@@ -370,3 +370,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   exceeds the run budget. Missing robots (404/410) permits the small fixed path set.
 - How to check: Run `node --test tests/n8n/robots.test.cjs` in the pinned n8n
   Docker image; five tests pass, including restrictive and malformed responses.
+
+### feat: collect bounded public evidence for each company
+- What: Added HTTP-result filtering, HTML input caps, deduplicated source metadata,
+  per-page excerpts and independent text budgets for all three companies.
+- Why: Blocked/redirected/error pages are not evidence. Large first-company pages
+  cannot consume the competitors' entire prompt budget; collection limits stay visible.
+- How to check: Run `node --test tests/n8n/evidence.test.cjs` in the pinned n8n
+  Docker image; three tests pass for filtering, caps, empty pages and deduplication.
