@@ -474,3 +474,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
   each pushed revision should exercise actual node wiring without paid credentials.
 - How to check: Docker checks pass: 162 Python tests, 92.45% app coverage, 21 Node
   tests, uncached mypy, export/schema checks, and the clean-volume engine smoke run.
+
+### docs: update local setup and requests for research reports
+- What: Updated the README, empty environment template and HTTP examples for M3.
+- Why: Users need the published workflow, canonical company URLs and private model
+  configuration before live analysis; offline checks and pending UI work stay explicit.
+- How to check: Follow the Docker setup and workflow links. All environment values
+  remain blank, and requests contain reserved example domains rather than credentials.

@@ -3,10 +3,11 @@
 A FastAPI backend and one reusable n8n workflow will produce evidence-backed
 competitor reports and send them through each customer's own connected Gmail.
 
-**Current milestone: M2, analysis API and callbacks.** Analysis creation, owner-scoped
-status/report reads, n8n dispatch, signed callbacks and timeout recovery are implemented,
-alongside the M1 data/authentication foundation. Research and inference arrive in M3;
-Gmail delivery arrives in M4. No live external credentials are needed to run M2.
+**Current milestone: M3, research and reports.** One n8n workflow collects public
+evidence, calls the configured Gemini or Anthropic model, and returns signed results.
+The backend validates the report and renders JSON, Markdown and HTML. Docker tests
+exercise the actual workflow with offline provider fixtures; live inference and the
+user's n8n UI import/export checkpoint remain pending. Gmail delivery arrives in M4.
 
 ## Run the full local stack
 
@@ -61,8 +62,10 @@ No host Python, Node, PostgreSQL or n8n installation is needed.
    Missing or invalid keys return `401`; supplied body/query customer IDs are ignored.
    Use `/docs`' Authorize button or [requests.http](requests.http) for manual checks.
 
+7. Follow [the n8n setup checklist](docs/n8n.md#user-setup-and-ui-checkpoint) to
+   configure inference privately, import the workflow and publish its webhook.
+
 API docs: <http://localhost:8000/docs>. n8n: <http://localhost:5678>.
-The n8n owner account and workflow setup will be handled with a checklist in M3.
 `/healthz` checks API liveness, not whether downstream services are available.
 
 Only loopback API/n8n ports are published; PostgreSQL stays on the Docker network.
@@ -80,7 +83,9 @@ docker compose run --rm dev
 docker compose run --rm --no-deps dev ruff check .
 docker compose run --rm --no-deps dev ruff format --check .
 docker compose run --rm --no-deps dev mypy --no-incremental app scripts migrations
-docker compose run --rm --no-deps dev python scripts/check_n8n_export.py
+docker compose run --rm --no-deps dev python scripts/check_n8n_export.py --require-export
+docker compose run --rm --no-deps dev python -m scripts.export_report_schema --check
+docker compose run --rm --no-deps dev python -m scripts.build_workflow --check
 docker compose run --rm --no-deps dev gitleaks git --redact /workspace
 docker compose run --rm --no-deps dev pre-commit run --all-files
 ```
@@ -112,16 +117,18 @@ The recipient is fixed at creation and never sent to n8n.
 
 After completion, status includes JSON/Markdown and `delivery_status`. Retrieve a
 specific format with `GET /analyses/{analysis_id}/report?format=json|markdown|html`.
-Other customers receive 404; unfinished reports return 409. M2 HTML escapes the
-Markdown inside a plain preformatted block. Rich report rendering and evidence
-validation are M3 work. Email remains `not_requested` until a delivery exists (M4).
+Other customers receive 404; unfinished reports return 409. All three formats use
+the same validated report, including comparison tables, sources, limitations and
+explicit fact/interpretation labels. Email remains `not_requested` until M4.
 
-**M2 does not install an n8n workflow.** With the fresh stack, submitting an analysis
-normally ends in `failed` with `n8n_rejected` because the webhook is not registered.
+Import and publish the workflow before submitting an analysis; otherwise the
+unregistered webhook produces `failed` with `n8n_rejected`. Replace the reserved
+example domains in `requests.http` with canonical public company URLs. Research
+skips redirects, blocked pages and sites whose robots rules prevent collection.
 To demonstrate the down-service failure, run `docker compose stop n8n`, submit a
 new analysis, and poll for `n8n_unreachable`; then run `docker compose start n8n`.
-The automated respx tests cover successful dispatch, signed results, isolation,
-duplicates, failures and timeouts without live inference.
+The [offline workflow checks](docs/n8n.md#offline-engine-checks) cover A/B reports,
+one repair, quota failures, blocked sites and isolation without inference credentials.
 
 The API's timeout reaper runs every 30 seconds by default. It fails running work
 after 15 minutes (`n8n_timeout`) and abandoned queued work after one minute
@@ -136,11 +143,11 @@ payloads, signature rules, retry limits and settings.
 flowchart LR
     Customer --> API[FastAPI]
     API <--> AppDB[(Application database)]
-    API -->|Webhook: M2| Workflow[n8n: one workflow in M3]
+    API -->|Authenticated webhook| Workflow[n8n: one reusable workflow]
     Workflow <--> N8nDB[(n8n database)]
     Workflow -->|Public evidence| LLM[Configured inference provider]
     LLM -->|Structured result| Workflow
-    Workflow -->|Signed callback: M2| API
+    Workflow -->|Signed callback| API
     API -->|Owner's connection: M4| Gmail[Gmail API]
     Gmail --> Recipient[Fixed report recipient]
 ```
@@ -155,9 +162,9 @@ does not authenticate. Composite foreign keys bind deliveries to the same custom
 analysis and connection and to the analysis's fixed recipient. Analysis and delivery
 states are separate; sending through Gmail is implemented in M4.
 
-Inference will use `LLM_PROVIDER` (`gemini` or `anthropic`), `LLM_MODEL`, and
-`LLM_API_KEY` in M3. Your available Gemini free-tier access can be configured;
-quota failures will be surfaced without automatically switching to paid inference.
+Inference uses `LLM_PROVIDER` (`gemini` or `anthropic`), `LLM_MODEL`, and
+`LLM_API_KEY`. Configure a model available through your account, including your
+available Gemini free-tier access. Quota failures surface without changing providers.
 The report contract stays independent of the provider and model.
 
 `.env.example` intentionally has no values. Never share `.env`, rendered
@@ -169,10 +176,10 @@ Workflow environment access is enabled for this local, trusted-editor PoC.
 
 ## CI and image publishing
 
-Every push and PR runs Ruff lint/format, mypy, pytest with a PostgreSQL 16 service
-and coverage, a full-history gitleaks scan, the n8n export checker, and a runtime
-Docker build. The tools run in the same development image used locally.
-There is no workflow export until M3; the checker reports that explicitly.
+Every push and PR runs Ruff lint/format, mypy, pytest with PostgreSQL 16 and
+coverage, a full-history gitleaks scan, export/schema drift checks, JavaScript tests
+and a runtime Docker build. It also imports and executes the workflow in pinned
+n8n with offline pages and both provider adapters. No live provider key is needed.
 
 Main-branch and tag pushes run the checks again for that exact revision before
 publishing `ghcr.io/gloriouspurposevariant/ai-competitor-report` with full commit
