@@ -402,3 +402,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   idempotency makes repeated delivery of the same signed result safe.
 - How to check: Run `node --test tests/n8n/callback.test.cjs` in the pinned n8n
   Docker image; Unicode signing, secret absence and sanitized failure tests pass.
+
+### feat: assemble the reusable research workflow from tested node sources
+- What: Added the workflow assembler and graph checks for authentication, robots,
+  native HTTP/HTML nodes, evidence, provider branches, one repair and signed callbacks.
+- Why: Keep logic reviewable outside a large export while using real n8n nodes
+  for research and inference. The graph has no loop that can repeat paid work.
+- How to check: `docker compose run --rm dev python -m pytest tests/test_workflow.py
+  --no-cov`; graph/secret checks and uncached mypy pass. The pinned n8n CLI imports it.
