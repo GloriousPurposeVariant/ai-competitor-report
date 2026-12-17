@@ -31,3 +31,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
   credentials. Permit other Compose service variables in the shared local file.
 - How to check: Run `uv run ruff check .`, `uv run ruff format --check .`,
   `uv run mypy`, and `uv run pytest` inside the Python 3.12 container.
+
+### chore: exclude local secrets and normalize container files
+- What: Added `.dockerignore`, `.gitattributes`, and local environment/temp ignores.
+- Why: Keep secrets and generated artifacts out of both Git and image layers.
+  LF endings make shell scripts portable between Windows checkout and Linux Docker.
+- How to check: `git check-ignore .env .env.local .tmp/example`; `git diff --check`.
+  Existing five application tests and the package build remain green.
