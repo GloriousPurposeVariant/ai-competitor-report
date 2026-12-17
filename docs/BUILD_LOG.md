@@ -124,3 +124,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   SQL parameter values stay out of exceptions. Liveness does not open a DB connection.
 - How to check: `docker compose run --rm dev`; 23 tests pass with 100% app coverage.
   Ruff, mypy and the runtime dependency build pass.
+
+### feat: model customers and their email connections
+- What: Added customer and Gmail connection models with unique key hashes,
+  owner foreign keys, status constraints and one active connection per owner/provider.
+- Why: Enforce identity and connection ownership in PostgreSQL before exposing
+  customer endpoints. Retain revoked/error records for later delivery history.
+- How to check: `docker compose run --rm dev`; tests use isolated, temporary schemas
+  to exercise duplicate hashes, duplicate active connections and invalid owners/statuses.

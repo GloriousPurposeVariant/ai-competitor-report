@@ -1,9 +1,15 @@
 import os
+from collections.abc import AsyncIterator
+from uuid import uuid4
 
 import pytest
 from pydantic import SecretStr
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from app.config import Settings
+from app.db import Base, create_engine, database_url
 
 
 @pytest.fixture
@@ -19,3 +25,34 @@ def database_settings() -> Settings:
         db_name=os.getenv("TEST_DB_NAME", "competitor"),
         db_password=SecretStr(password) if password else None,
     )
+
+
+@pytest.fixture
+async def schema_engine(database_settings: Settings) -> AsyncIterator[AsyncEngine]:
+    # Each test owns a new schema, never public tables or another test's data.
+    schema = "test_" + uuid4().hex
+    admin = create_engine(database_settings)
+    async with admin.begin() as connection:
+        await connection.execute(text(f'CREATE SCHEMA "{schema}"'))
+    engine = create_async_engine(
+        database_url(database_settings),
+        connect_args={"server_settings": {"search_path": schema}},
+        poolclass=NullPool,
+        hide_parameters=True,
+    )
+    try:
+        yield engine
+    finally:
+        await engine.dispose()
+        async with admin.begin() as connection:
+            await connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+        await admin.dispose()
+
+
+@pytest.fixture
+async def model_engine(schema_engine: AsyncEngine) -> AsyncIterator[AsyncEngine]:
+    import app.models  # noqa: F401 - register all mapped tables
+
+    async with schema_engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    yield schema_engine
