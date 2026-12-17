@@ -1,35 +1,11 @@
 import secrets
-from collections.abc import AsyncIterator
 from uuid import UUID, uuid4
 
 import pytest
-from httpx import ASGITransport, AsyncClient
-from pydantic import SecretStr
-from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
+from httpx import AsyncClient
 
-from app.config import Settings
-from app.main import app, lifespan
-from app.models import Customer
-from app.security import generate_api_key, hash_api_key
-
-
-@pytest.fixture
-async def authenticated_api(
-    model_engine: AsyncEngine,
-    database_settings: Settings,
-) -> AsyncIterator[tuple[AsyncClient, list[tuple[UUID, str]]]]:
-    pepper = SecretStr(secrets.token_urlsafe(32))
-    customers = [(uuid4(), "Customer A"), (uuid4(), "Customer B")]
-    keys = [(customer_id, generate_api_key(customer_id)) for customer_id, _ in customers]
-    factory = async_sessionmaker(model_engine, expire_on_commit=False)
-    async with factory.begin() as session:
-        for (customer_id, name), (_, key) in zip(customers, keys, strict=True):
-            session.add(Customer(id=customer_id, name=name, api_key_hash=hash_api_key(key, pepper)))
-    async with lifespan(app):
-        app.state.settings = database_settings.model_copy(update={"api_key_pepper": pepper})
-        app.state.session_factory = factory
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            yield client, keys
+from app.main import app
+from app.security import generate_api_key
 
 
 async def test_customer_identity_comes_only_from_key(

@@ -6,21 +6,10 @@ from uuid import uuid4
 import httpx
 import pytest
 import respx
-from pydantic import SecretStr, ValidationError
+from pydantic import ValidationError
 
 from app.config import Settings
 from app.n8n_client import N8nError, trigger_analysis
-
-
-@pytest.fixture
-def workflow_settings() -> Settings:
-    return Settings(
-        _env_file=None,
-        n8n_webhook_token=SecretStr(secrets.token_urlsafe(32)),
-        n8n_callback_secret=SecretStr(secrets.token_urlsafe(32)),
-        n8n_retry_delay_seconds=0,
-    )
-
 
 RESEARCH = {"company": {"name": "A"}, "competitors": [], "priorities": []}
 

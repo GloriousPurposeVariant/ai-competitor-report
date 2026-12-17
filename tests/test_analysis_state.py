@@ -1,26 +1,11 @@
 import asyncio
-import secrets
 from uuid import uuid4
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from app.analysis_state import AnalysisState as State
 from app.analysis_state import transition
-from app.models import Analysis, Customer
-
-
-@pytest.fixture
-async def queued_analysis(model_engine: AsyncEngine):
-    factory = async_sessionmaker(model_engine, expire_on_commit=False)
-    owner, analysis_id = uuid4(), uuid4()
-    async with factory.begin() as session:
-        session.add(Customer(id=owner, name="A", api_key_hash=secrets.token_hex(32)))
-        await session.flush()
-        session.add(
-            Analysis(id=analysis_id, customer_id=owner, input={}, recipient_email="r@example.com")
-        )
-    return factory, analysis_id, owner
+from app.models import Analysis
 
 
 async def test_only_one_worker_claims_a_queued_analysis(queued_analysis) -> None:

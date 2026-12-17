@@ -242,3 +242,8 @@ Entries accompany the commit they describe. Commands run from the repository roo
   failures and 429s; ambiguous read/write/5xx failures could already have started work.
 - How to check: `docker compose run --rm dev`; 92 tests pass. respx verifies payloads,
   recovery, retry exhaustion, rejection, redirects, timeout and missing configuration.
+
+### test: share authenticated API and workflow fixtures
+- What: Moved the existing isolated database, customer and workflow fixtures into conftest.
+- Why: Reuse the same real PostgreSQL setup across API, job and callback tests.
+- How to check: `docker compose run --rm dev`; existing tests retain their assertions.
