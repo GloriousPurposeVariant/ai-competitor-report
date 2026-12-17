@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const { prepareInference, parseProviderResponse, validShape } = require('../../n8n/code/inference.cjs');
+const { prepareInference, parseProviderResponse, validShape, providerSchema } = require('../../n8n/code/inference.cjs');
 const schema = { type: 'object', additionalProperties: false, properties: { summary: { type: 'string', minLength: 1 } }, required: ['summary'] };
 const bundle = { research: { company: { name: 'A' } }, sources: [], limitations: ['No evidence'] };
 const environment = { LLM_PROVIDER: 'gemini', LLM_MODEL: 'configured-model', LLM_API_KEY: crypto.randomBytes(32).toString('hex') };
@@ -53,6 +53,9 @@ test('only malformed JSON or schema mismatch is eligible for one repair', () => 
 
 test('full backend schema checks required fields, bounds, enums and nested references', () => {
   const full = require('../../n8n/report.schema.json');
+  const grammar = providerSchema(full);
+  assert.equal(grammar.$defs.ReportSource.properties.title.type, 'string');
+  assert.equal(grammar.$defs.ReportSource.title, undefined);
   assert.equal(validShape({}, full), false);
   const arraySchema = { type: 'array', minItems: 1, maxItems: 2, items: { type: 'integer', minimum: 1, maximum: 5 } };
   assert.equal(validShape([1, 5], arraySchema), true);

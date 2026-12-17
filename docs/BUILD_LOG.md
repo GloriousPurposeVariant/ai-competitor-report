@@ -410,3 +410,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   for research and inference. The graph has no loop that can repeat paid work.
 - How to check: `docker compose run --rm dev python -m pytest tests/test_workflow.py
   --no-cov`; graph/secret checks and uncached mypy pass. The pinned n8n CLI imports it.
+
+### fix: preserve report fields while simplifying provider schemas
+- What: Kept property and definition names intact when removing schema metadata
+  and unsupported bounds from provider grammars.
+- Why: A report's real source field named title must survive removal of schema
+  annotation titles. Otherwise required fields could contradict additionalProperties.
+- How to check: The six Docker Node inference tests pass, including the exported
+  ReportSource title field. Backend validation retains the full original constraints.

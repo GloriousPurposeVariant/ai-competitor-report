@@ -2,7 +2,10 @@ function providerSchema(value) {
   if (Array.isArray(value)) return value.map(providerSchema);
   if (!value || typeof value !== 'object') return value;
   const unsupported = new Set(['title', 'format', 'minLength', 'maxLength', 'minimum', 'maximum', 'minItems', 'maxItems']);
-  return Object.fromEntries(Object.entries(value).filter(([key]) => !unsupported.has(key)).map(([key, child]) => [key, providerSchema(child)]));
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !unsupported.has(key)).map(([key, child]) => [key,
+    ['properties', '$defs'].includes(key)
+      ? Object.fromEntries(Object.entries(child).map(([name, definition]) => [name, providerSchema(definition)]))
+      : providerSchema(child)]));
 }
 
 function validShape(value, schema, root = schema) {
