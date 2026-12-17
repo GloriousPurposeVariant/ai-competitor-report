@@ -298,3 +298,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: A failed latest delivery must remain visible without changing analysis completion.
 - How to check: `docker compose run --rm dev python -m pytest tests/test_analyses.py
   --no-cov`; all seven endpoint tests pass, with Ruff and mypy clean.
+
+### feat: wire workflow secrets and timeout settings through Compose
+- What: Passed separate webhook/callback secrets to API/n8n, exposed bounded
+  dispatch/deadline settings, and enabled the API reaper while keeping dev isolated.
+- Why: Run the complete M2 path in Docker without sharing customer credentials
+  or requiring live LLM/Google access.
+- How to check: `docker compose config --quiet`; build api/dev, migrate, and start
+  the stack. Disposable runtime checks passed for missing-workflow failure, signed
+  fixtures, A/B isolation, all report formats, duplicates and live timeout recovery.
