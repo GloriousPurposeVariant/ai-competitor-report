@@ -254,3 +254,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   late HTTP errors cannot overwrite a finished report. Storage failures are logged safely.
 - How to check: `docker compose run --rm dev`; 97 tests pass, including concurrent
   workers, fast callbacks, unreachable n8n and redacted storage errors.
+
+### feat: expose owner-scoped analysis creation status and reports
+- What: Added POST/GET analysis endpoints, three report formats, latest delivery
+  status and validation responses that omit rejected input values.
+- Why: Persist the fixed recipient separately and derive ownership only from auth.
+  Hide other owners with 404 and keep incomplete reports unavailable.
+- How to check: `docker compose run --rm dev python -m pytest tests/test_analyses.py
+  --no-cov`; six endpoint tests pass with fake n8n. Ruff and mypy pass.

@@ -1,5 +1,7 @@
+from datetime import datetime
 from ipaddress import ip_address
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
+from uuid import UUID
 
 from pydantic import (
     AfterValidator,
@@ -10,6 +12,8 @@ from pydantic import (
     StringConstraints,
     model_validator,
 )
+
+from app.analysis_state import AnalysisState
 
 
 def public_url(url: HttpUrl) -> HttpUrl:
@@ -58,3 +62,21 @@ class AnalysisInput(BaseModel):
     competitors: list[CompetitorInput] = Field(min_length=2, max_length=2)
     priorities: list[Priority] = Field(default_factory=list, max_length=4)
     recipient_email: EmailStr
+
+
+class AnalysisAccepted(BaseModel):
+    analysis_id: UUID
+    status: Literal["queued"] = "queued"
+
+
+class AnalysisDetail(BaseModel):
+    analysis_id: UUID
+    status: AnalysisState
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+    error_code: str | None
+    error_message: str | None
+    delivery_status: Literal["not_requested", "queued", "sending", "sent", "failed"]
+    report_json: dict[str, Any] | None = None
+    report_markdown: str | None = None
