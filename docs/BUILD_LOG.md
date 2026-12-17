@@ -434,3 +434,9 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Build/check with `python -m scripts.build_workflow` in dev, scan with
   `check_n8n_export.py --require-export`, then import into n8n. Offline engine runs
   have completed A/B reports, one repair and a quota failure. User UI round-trip is pending.
+
+### fix: validate incoming company text before JSONB storage
+- What: Applied the shared UTF-8/null-character check to company names and descriptions.
+- Why: Reject unstoreable request text with 422 before creating an analysis.
+- How to check: `docker compose run --rm dev python -m pytest
+  tests/test_analysis_input.py --no-cov`; all 20 input validation tests pass.

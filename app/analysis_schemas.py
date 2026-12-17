@@ -14,6 +14,7 @@ from pydantic import (
 )
 
 from app.analysis_state import AnalysisState
+from app.text_validation import safe_text
 
 
 def public_url(url: HttpUrl) -> HttpUrl:
@@ -32,9 +33,15 @@ def public_url(url: HttpUrl) -> HttpUrl:
 
 
 PublicUrl = Annotated[HttpUrl, AfterValidator(public_url)]
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Name = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+    AfterValidator(safe_text),
+]
 Description = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=5000),
+    AfterValidator(safe_text),
 ]
 Priority = Literal["pricing", "features", "positioning", "target_customers"]
 
