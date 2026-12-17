@@ -1,8 +1,9 @@
-# API and n8n contract (M2)
+# API and n8n contract (M2/M3)
 
-This contract is provider independent. M2 tests n8n with respx; the actual reusable
-research workflow and strict report/evidence schema are delivered in M3. No LLM
-or Google credentials are needed for the M2 checks.
+This contract is provider independent. The reusable research workflow validates
+input before acknowledging it and signs both success and failure callbacks.
+See [n8n setup and offline engine checks](n8n.md); no live provider or Google
+credentials are needed for automated checks.
 
 ## Dispatch
 
@@ -24,8 +25,9 @@ as `running` and commits before HTTP. Only one worker can claim a row. It POSTs 
 ```
 
 There is no customer ID, API key, recipient or Gmail token in the payload. Callback
-URLs come only from backend settings. The workflow must authenticate the header
-and acknowledge promptly with 2xx; this acknowledges receipt, not completion.
+URLs come only from backend settings. The bundled workflow additionally requires
+the exact `http://api:8000/internal/n8n/callback/{analysis_id}` target. It authenticates
+the header and acknowledges promptly with 202; this means receipt, not completion.
 
 Each attempt has a total deadline (default 10 seconds). Only connection failures
 and HTTP 429 are retried, up to three attempts, with 1 then 2 seconds of delay.
@@ -42,25 +44,21 @@ Sign the exact UTF-8 body bytes with `N8N_CALLBACK_SECRET`; send those same byte
 without reserializing them after signing. The body must include `analysis_id`,
 which must equal the URL ID. This prevents replay onto another analysis.
 
-Completed transport example (the report below is only a transport fixture):
+A completed callback includes `analysis_id`, `status: "completed"`, optional
+`n8n_execution_id`, `report_json`, and `sources`. The full report must match
+[`Report`](../app/report_schemas.py), also exported as
+[`report.schema.json`](../n8n/report.schema.json). The old M2 transport-only fixture
+is no longer valid. A complete synthetic report builder lives in
+[`tests/report_factory.py`](../tests/report_factory.py).
 
-```json
-{
-  "analysis_id": "00000000-0000-4000-8000-000000000001",
-  "status": "completed",
-  "n8n_execution_id": "42",
-  "report_json": {"summary": "Transport fixture; no research performed"},
-  "report_markdown": "# Transport fixture\nNo research performed.",
-  "sources": []
-}
-```
-
-M2 requires nonempty report JSON, nonempty Markdown (up to 256,000 characters),
-and up to 100 sources with `url`, `title`, timezone-aware `fetched_at`, and optional
-`snippet`. Sources must use public HTTP(S) URLs. Total callback size is at most
-2 MiB. Unknown fields are rejected; HTML is generated from escaped Markdown in
-the backend. M3 replaces the loose report object with the assignment's full
-Pydantic report schema and checks facts against collected evidence.
+Collection supplies up to 100 sources with `url`, `title`, timezone-aware
+`fetched_at`, and optional `snippet`. A usable source needs a nonempty snippet;
+facts referencing other URLs are removed or marked unavailable, with a limitation.
+The backend checks profile identity/order against stored inputs and uses collected
+source metadata. Schema/profile failures give `invalid_report` without saved formats.
+The backend produces Markdown and escaped HTML from the accepted JSON. Legacy
+`report_markdown` is optional and ignored. Total callback size is at most 2 MiB;
+unknown fields and private/local source URL syntax are rejected.
 
 Failure example:
 
@@ -88,6 +86,7 @@ provider errors or credentials; the API supplies a safe message for each code.
 | Queued analysis | 409; no state change |
 | Unknown analysis | 404 |
 | Signed, correctly bound but invalid result for running analysis | 422; failed with invalid_callback |
+| Valid completed envelope but invalid report schema/profile identity | 422; failed with invalid_report |
 
 The callback uses shared HMAC authorization, not a customer bearer key. It resolves
 the stored owner internally and uses that owner in the atomic update. Customer
@@ -119,8 +118,9 @@ only when the caller chooses to create a new analysis.
 | REAPER_ENABLED | true (false in dev/tests and bare Settings) |
 
 The two shared secrets are required by Compose, distinct, and at least 32 characters.
-Website validation rejects credentials and obvious private/local hosts. DNS
-resolution and redirect checks belong at fetch time in the M3 research workflow.
+Website validation rejects credentials and obvious private/local hosts. The n8n
+workflow also restricts websites to DNS names and standard ports, enables native
+DNS/IP SSRF protection, and disables redirects for every HTTP node.
 
 Run all checks with `docker compose run --rm dev`. Focused callback checks:
 `docker compose run --rm dev python -m pytest tests/test_callbacks.py --no-cov`.

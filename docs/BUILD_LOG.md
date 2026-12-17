@@ -481,3 +481,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
   configuration before live analysis; offline checks and pending UI work stay explicit.
 - How to check: Follow the Docker setup and workflow links. All environment values
   remain blank, and requests contain reserved example domains rather than credentials.
+
+### docs: explain workflow setup, evidence limits and the UI checkpoint
+- What: Added the n8n import/provider guide, reproducible offline engine commands,
+  report callback contract and rendering/research design decisions.
+- Why: Keep live versus offline evidence clear and document coverage/security
+  limits. The original build prompt requires user UI review/export before completion.
+- How to check: Clean Docker volumes pass the documented migrations, import and
+  eight-scenario Gemini smoke check; the Anthropic branch also passes. Follow the
+  numbered UI checklist next; no real provider call or Gmail delivery is claimed.
