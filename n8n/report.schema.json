@@ -1,0 +1,384 @@
+{
+  "$defs": {
+    "Cell": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "maxLength": 3000,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        },
+        "source_urls": {
+          "items": {
+            "format": "uri",
+            "maxLength": 2083,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Source Urls",
+          "type": "array"
+        },
+        "type": {
+          "enum": [
+            "fact",
+            "interpretation"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "source_urls",
+        "type"
+      ],
+      "title": "Cell",
+      "type": "object"
+    },
+    "Comparison": {
+      "additionalProperties": false,
+      "properties": {
+        "dimension": {
+          "enum": [
+            "products_features",
+            "target_customers",
+            "pricing",
+            "positioning",
+            "differentiators",
+            "strengths",
+            "weaknesses",
+            "go_to_market"
+          ],
+          "title": "Dimension",
+          "type": "string"
+        },
+        "customer": {
+          "$ref": "#/$defs/Cell"
+        },
+        "competitor_1": {
+          "$ref": "#/$defs/Cell"
+        },
+        "competitor_2": {
+          "$ref": "#/$defs/Cell"
+        }
+      },
+      "required": [
+        "dimension",
+        "customer",
+        "competitor_1",
+        "competitor_2"
+      ],
+      "title": "Comparison",
+      "type": "object"
+    },
+    "Fact": {
+      "additionalProperties": false,
+      "properties": {
+        "claim": {
+          "maxLength": 3000,
+          "minLength": 1,
+          "title": "Claim",
+          "type": "string"
+        },
+        "source_url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Source Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "claim",
+        "source_url"
+      ],
+      "title": "Fact",
+      "type": "object"
+    },
+    "Insight": {
+      "additionalProperties": false,
+      "properties": {
+        "point": {
+          "maxLength": 3000,
+          "minLength": 1,
+          "title": "Point",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "fact",
+            "interpretation"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "source_urls": {
+          "items": {
+            "format": "uri",
+            "maxLength": 2083,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Source Urls",
+          "type": "array"
+        }
+      },
+      "required": [
+        "point",
+        "type",
+        "source_urls"
+      ],
+      "title": "Insight",
+      "type": "object"
+    },
+    "Profile": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "website": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Website"
+        },
+        "summary": {
+          "maxLength": 3000,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/Fact"
+          },
+          "maxItems": 12,
+          "title": "Facts",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "website",
+        "summary",
+        "facts"
+      ],
+      "title": "Profile",
+      "type": "object"
+    },
+    "Recommendation": {
+      "additionalProperties": false,
+      "properties": {
+        "priority": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "action": {
+          "maxLength": 3000,
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "rationale": {
+          "maxLength": 3000,
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "expected_impact": {
+          "maxLength": 3000,
+          "minLength": 1,
+          "title": "Expected Impact",
+          "type": "string"
+        }
+      },
+      "required": [
+        "priority",
+        "action",
+        "rationale",
+        "expected_impact"
+      ],
+      "title": "Recommendation",
+      "type": "object"
+    },
+    "ReportSource": {
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "fetched_at": {
+          "format": "date-time",
+          "title": "Fetched At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "title",
+        "fetched_at"
+      ],
+      "title": "ReportSource",
+      "type": "object"
+    },
+    "Swot": {
+      "additionalProperties": false,
+      "properties": {
+        "strengths": {
+          "items": {
+            "$ref": "#/$defs/Insight"
+          },
+          "maxItems": 8,
+          "title": "Strengths",
+          "type": "array"
+        },
+        "weaknesses": {
+          "items": {
+            "$ref": "#/$defs/Insight"
+          },
+          "maxItems": 8,
+          "title": "Weaknesses",
+          "type": "array"
+        },
+        "opportunities": {
+          "items": {
+            "$ref": "#/$defs/Insight"
+          },
+          "maxItems": 8,
+          "title": "Opportunities",
+          "type": "array"
+        },
+        "threats": {
+          "items": {
+            "$ref": "#/$defs/Insight"
+          },
+          "maxItems": 8,
+          "title": "Threats",
+          "type": "array"
+        }
+      },
+      "required": [
+        "strengths",
+        "weaknesses",
+        "opportunities",
+        "threats"
+      ],
+      "title": "Swot",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "executive_summary": {
+      "maxLength": 3000,
+      "minLength": 1,
+      "title": "Executive Summary",
+      "type": "string"
+    },
+    "profiles": {
+      "items": {
+        "$ref": "#/$defs/Profile"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Profiles",
+      "type": "array"
+    },
+    "comparison_table": {
+      "items": {
+        "$ref": "#/$defs/Comparison"
+      },
+      "maxItems": 8,
+      "minItems": 8,
+      "title": "Comparison Table",
+      "type": "array"
+    },
+    "key_differentiators": {
+      "items": {
+        "$ref": "#/$defs/Insight"
+      },
+      "maxItems": 12,
+      "title": "Key Differentiators",
+      "type": "array"
+    },
+    "swot": {
+      "$ref": "#/$defs/Swot"
+    },
+    "market_gaps": {
+      "items": {
+        "$ref": "#/$defs/Insight"
+      },
+      "maxItems": 12,
+      "title": "Market Gaps",
+      "type": "array"
+    },
+    "recommendations": {
+      "items": {
+        "$ref": "#/$defs/Recommendation"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Recommendations",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 3000,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Limitations",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/ReportSource"
+      },
+      "maxItems": 100,
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "executive_summary",
+    "profiles",
+    "comparison_table",
+    "key_differentiators",
+    "swot",
+    "market_gaps",
+    "recommendations",
+    "limitations",
+    "sources"
+  ],
+  "title": "Report",
+  "type": "object"
+}

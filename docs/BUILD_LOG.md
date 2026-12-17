@@ -378,3 +378,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   cannot consume the competitors' entire prompt budget; collection limits stay visible.
 - How to check: Run `node --test tests/n8n/evidence.test.cjs` in the pinned n8n
   Docker image; three tests pass for filtering, caps, empty pages and deduplication.
+
+### feat: export the backend report schema for workflow validation
+- What: Added a Docker-runnable schema exporter, the generated JSON contract and
+  a drift test comparing it to the Pydantic report model.
+- Why: n8n prompts and validation share the backend's field names and constraints
+  without maintaining an independent handwritten report schema.
+- How to check: `docker compose run --rm dev python -m scripts.export_report_schema
+  --check`; the schema drift test and Ruff checks pass.
