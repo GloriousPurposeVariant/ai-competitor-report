@@ -172,3 +172,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
   customer IDs cannot select another identity; hashes and credentials never appear.
 - How to check: `docker compose run --rm dev`; A/B endpoint tests cover attempted
   identity overrides, all invalid-key cases and fail-closed behavior without a pepper.
+
+### fix: use defaults for optional blank environment values
+- What: Enabled empty-value handling in Settings and extended the dotenv test.
+- Why: The names-only template contains blank optional LLM fields. Copying it
+  must not prevent migration/seed commands from starting before inference is configured.
+- How to check: `docker compose run --rm dev`; all 49 tests pass. Invalid nonempty
+  providers, ports and short peppers are still rejected; a missing pepper cannot authenticate.

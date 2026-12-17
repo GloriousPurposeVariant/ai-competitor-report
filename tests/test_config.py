@@ -32,8 +32,13 @@ def test_settings_read_dotenv_and_ignore_other_service_fields(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / ".env").write_text("DB_PORT=5433\nN8N_PORT=5678\n", encoding="utf-8")
-    assert Settings().db_port == 5433
+    (tmp_path / ".env").write_text(
+        "DB_PORT=5433\nN8N_PORT=5678\nLLM_PROVIDER=\nAPI_KEY_PEPPER=\n", encoding="utf-8"
+    )
+    settings = Settings()
+    assert settings.db_port == 5433
+    assert settings.llm_provider == "gemini"
+    assert settings.api_key_pepper is None
 
 
 @pytest.mark.parametrize(
