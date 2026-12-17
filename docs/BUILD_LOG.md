@@ -8,3 +8,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   contributor or coding assistant. Separate planned features from implemented ones.
 - How to check: `git diff --check`; read the working agreement and decision notes.
   Documentation only; no executable application exists at this commit.
+
+### feat: bootstrap the API with a public liveness endpoint
+- What: Added the Python package, dependency/check configuration and `/healthz`
+  with an HTTP test. Target Python 3.12 and require at least 80% app coverage.
+- Why: Start with a runnable, testable slice. Liveness does not depend on Google,
+  n8n or PostgreSQL; their availability is handled by later feature endpoints.
+- How to check: In the Python 3.12 uv container, run `uv run ruff check .`,
+  `uv run ruff format --check .`, `uv run mypy`, `uv run pytest`, and `uv build`.
