@@ -108,3 +108,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Follow README from a fresh checkout; run `docker compose up --build
   -d --wait`, `docker compose run --build --rm dev`, and the public HTTP requests.
   Review the build log alongside the individual commits.
+
+### chore: add the async database and migration dependencies
+- What: Added SQLAlchemy 2.0 and Alembic, and moved asyncpg into runtime dependencies.
+  Updated the lockfile in the same commit so locked Docker builds remain valid.
+- Why: The API and migration commands both need the PostgreSQL driver in their
+  runtime image. Limit SQLAlchemy to the agreed 2.0 series.
+- How to check: `docker compose build dev api`; run the existing suite with
+  `docker compose run --rm dev` and the Ruff/mypy commands from README.
