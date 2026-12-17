@@ -1,0 +1,28 @@
+services:
+  workflow-fixture:
+    build:
+      context: .
+      target: development
+    command: ["uvicorn", "tests.workflow_server:app", "--host", "0.0.0.0", "--port", "80", "--no-access-log"]
+    volumes:
+      - .:/workspace
+    networks:
+      default:
+        aliases:
+          - a.example.com
+          - b.example.com
+          - c.example.com
+          - blocked.example.com
+          - redirect.example.com
+          - private.example.com
+
+  n8n:
+    environment:
+      LLM_PROVIDER: ${TEST_LLM_PROVIDER:-gemini}
+      LLM_MODEL: offline-fixture
+      LLM_API_KEY: ${WORKFLOW_TEST_API_KEY:?Generate the disposable workflow test environment first}
+      # Only the test overlay permits private fixture hosts. private.example.com
+      # deliberately remains blocked to verify the real SSRF guard.
+      N8N_SSRF_ALLOWED_HOSTNAMES: api,workflow-fixture,a.example.com,b.example.com,c.example.com,blocked.example.com,redirect.example.com
+    volumes:
+      - ./.tmp/workflow-runtime:/workflow-test:ro

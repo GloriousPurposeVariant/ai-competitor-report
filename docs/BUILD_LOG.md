@@ -457,3 +457,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Run `python -m scripts.prepare_workflow_test` in the dev image.
   It creates `.tmp/workflow-test.env` without printing or replacing existing secrets;
   uncached mypy passes across 30 application, script and migration files.
+
+### test: exercise research and provider branches through the real n8n engine
+- What: Added an isolated Docker overlay, local pages/provider fixtures and an
+  API-driven smoke check for completed reports, failures and customer isolation.
+- Why: Helper mocks cannot establish native node behavior, DNS blocking, HTML
+  extraction, webhook registration or signed callback wiring in the pinned engine.
+- How to check: Follow the offline commands in `docs/n8n.md`. Eight Gemini scenarios
+  and the Anthropic branch pass without live inference; all three report formats
+  are readable only by their owner and delivery stays not_requested.
