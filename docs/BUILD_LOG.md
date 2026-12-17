@@ -47,3 +47,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Fill the four infrastructure variables in `.env`, then run
   `docker compose up --build -d --wait` and `docker compose run --build --rm dev`.
   Open `http://localhost:8000/healthz` and `http://localhost:5678/healthz`.
+
+### test: verify PostgreSQL transactions and JSONB in containers
+- What: Added a real PostgreSQL smoke test, enabled by `TEST_DB_HOST` in Compose/CI.
+- Why: Verify the selected database and driver rather than substituting SQLite.
+  Temporary tables disappear on commit; the test does not modify application data.
+- How to check: `docker compose run --rm dev python -m pytest tests/test_postgres.py --no-cov`.
+  Full Compose suite: 20 passed, including this database check; app coverage 100%.
