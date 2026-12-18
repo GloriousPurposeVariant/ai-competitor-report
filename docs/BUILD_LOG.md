@@ -573,3 +573,13 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Nine Docker tests cover concurrent claims, cross-owner rejection,
   immutable terminal outcomes, invalid transitions and required message IDs/errors.
   Ruff and uncached mypy pass.
+
+### feat: send reports with the owner's verified Gmail credential
+- What: Added a worker that claims once, decrypts the saved connection, refreshes
+  access, verifies Google identity, sends MIME and records provider evidence.
+- Why: Never select another customer's connection or retry an uncertain send.
+  Revoked credentials fail delivery while leaving the completed analysis intact;
+  stale failures cannot erase a newly rotated credential.
+- How to check: Eleven Docker worker tests pass, including concurrent execution,
+  invalid_grant, mismatched identity, encryption, token rotation and send errors.
+  The full 255-test suite passes with 89.14% coverage; Ruff and mypy pass.
