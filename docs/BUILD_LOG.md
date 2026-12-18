@@ -777,3 +777,14 @@ Entries accompany the commit they describe. Commands run from the repository roo
   without a provider round trip or printing the credential.
 - How to check: Ten Docker setup tests pass, including zero network calls for an SMTP
   key and safe handling of top-level API errors. Ruff passes.
+
+### docs: explain diagnostics and reproducible failure recovery
+- What: Added a reliability guide with the error contract, request/log correlation,
+  isolated tests, manual failure cases, recovery steps and remaining production gaps.
+- Why: Reviewers need reproducible evidence and clear limits around in-process jobs,
+  uncertain sends and local credential files.
+- How to check: Follow docs/reliability.md. The isolated Docker runtime passes auth,
+  validation, unknown-route and provider-configuration checks; its captured JSON logs
+  correlate each probe and omit synthetic keys, input values and OAuth query data.
+  Final local suite: 327 tests pass with 89.22% application coverage. Lint, formatting,
+  uncached typing, repository hooks, runtime build/migration and secret-history scans pass.
