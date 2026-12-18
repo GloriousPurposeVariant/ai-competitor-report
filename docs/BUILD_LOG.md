@@ -708,3 +708,83 @@ Entries accompany the commit they describe. Commands run from the repository roo
   credential boundaries, fixed recipients and no-fallback behavior.
 - How to check: Review the placeholder-only Brevo requests and design notes.
   Existing Docker quality checks pass; final secret/pre-commit checks run before push.
+
+## M5 — Reliability and isolation
+
+### feat: add secret-safe structured logging
+- What: Added JSON event formatting, recursive credential-field redaction and a strict
+  allowlist of diagnostic fields. Raw messages, exception text and request bodies are omitted.
+- Why: Correlate failures without exposing customer inputs, OAuth codes or provider keys.
+- How to check: Eleven focused Docker tests cover nested sensitive fields, exceptions,
+  arbitrary messages and invalid context. Ruff and uncached mypy pass.
+
+### feat: define a consistent safe API error contract
+- What: Added shared HTTP, validation and unexpected-error handlers returning only
+  error_code and message. Existing authentication headers and no-store caching are preserved.
+- Why: Clients need one error format, without rejected inputs or upstream error text.
+- How to check: Twelve Docker error-handler cases cover status codes, malformed inputs,
+  unknown routes and safe email errors. Ruff and uncached mypy pass.
+
+### refactor: apply the public error contract across API routes
+- What: Installed shared handlers and updated authentication, Gmail, Brevo and delivery
+  assertions for top-level error_code/message responses.
+- Why: Remove the previous mix of detail strings, validation lists and nested error objects.
+- How to check: Docker authentication, connection, delivery, callback and error-handler
+  suites pass. Existing HTTP status codes and ownership checks are preserved.
+
+### feat: correlate requests and background tasks without logging inputs
+- What: Added generated X-Request-ID headers and context, safe JSON request events,
+  generic unexpected-error responses, and runtime logging setup.
+- Why: Trace API and background failures without trusting supplied request IDs or logging
+  OAuth queries, unknown paths, credentials, request bodies or exception details.
+- How to check: Docker tests verify twelve concurrent requests retain distinct IDs through
+  background work, and unexpected failures/unknown routes expose no private input.
+
+### feat: log committed analysis lifecycle events
+- What: Added analysis creation, n8n acknowledgement, dispatch failure and applied-callback
+  events with analysis IDs and safe error codes.
+- Why: Follow an analysis across separate request IDs without logging research inputs or reports.
+- How to check: Docker analysis, dispatch and callback suites pass. Events are emitted after
+  successful database commits and rejected/duplicate transitions preserve existing results.
+
+### feat: trace delivery outcomes and timeout recovery
+- What: Added delivery creation/sending/sent/failed and committed timeout events, including
+  analysis/delivery IDs and safe failure codes without recipient or credential values.
+- Why: Diagnose interrupted work while preserving the no-resend rule for uncertain delivery.
+- How to check: Docker delivery worker and reaper suites cover revoked access, ambiguous
+  sends and stale jobs. All state changes still use atomic owner-scoped transitions.
+
+### test: exercise the complete two-customer report and delivery flow
+- What: Added an API/database flow from authenticated analysis creation through signed
+  callbacks, private report formats, Brevo delivery and disconnect. Added an authentication
+  matrix covering every customer endpoint.
+- Why: Prove the pieces work together and prevent foreign-resource access, recipient
+  overrides, duplicate sends and credential/report leakage into logs or n8n dispatches.
+- How to check: Three new Docker integration cases pass with real PostgreSQL and mocked
+  provider HTTP. Existing Gmail and mixed-provider suites cover the other email adapter.
+
+### docs: align generated API schemas with the error contract
+- What: Registered the shared ApiError response model before routes are included.
+- Why: Swagger and generated clients must describe the same error_code/message fields
+  actually returned by validation and HTTP error handlers.
+- How to check: Docker OpenAPI tests verify the 422 response references ApiError and its
+  two required fields. Error-handler cases, Ruff and uncached mypy pass.
+
+### fix: explain SMTP keys during Brevo API setup
+- What: Reject known Brevo SMTP-key inputs locally with the correct dashboard location;
+  documented standard API keys and added coverage for the new top-level error response.
+- Why: The live setup exposed an understandable SMTP/API-key mix-up. Explain the fix
+  without a provider round trip or printing the credential.
+- How to check: Ten Docker setup tests pass, including zero network calls for an SMTP
+  key and safe handling of top-level API errors. Ruff passes.
+
+### docs: explain diagnostics and reproducible failure recovery
+- What: Added a reliability guide with the error contract, request/log correlation,
+  isolated tests, manual failure cases, recovery steps and remaining production gaps.
+- Why: Reviewers need reproducible evidence and clear limits around in-process jobs,
+  uncertain sends and local credential files.
+- How to check: Follow docs/reliability.md. The isolated Docker runtime passes auth,
+  validation, unknown-route and provider-configuration checks; its captured JSON logs
+  correlate each probe and omit synthetic keys, input values and OAuth query data.
+  Final local suite: 327 tests pass with 89.22% application coverage. Lint, formatting,
+  uncached typing, repository hooks, runtime build/migration and secret-history scans pass.

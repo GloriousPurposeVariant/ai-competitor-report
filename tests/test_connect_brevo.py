@@ -69,3 +69,23 @@ async def test_setup_errors_never_echo_provider_details(status):
 def test_setup_rejects_unsafe_api_urls(url):
     with pytest.raises(ValidationError):
         settings(api_base_url=url)
+
+
+@respx.mock
+async def test_smtp_key_gets_actionable_error_without_network_or_key_disclosure():
+    private = "xsmtpsib-" + secrets.token_urlsafe(32)
+    config = settings().model_copy(update={"brevo_api_key": SecretStr(private)})
+    with pytest.raises(ConnectionSetupError, match="API Keys & MCP") as error:
+        await connect(config)
+    assert private not in str(error.value)
+    assert not respx.calls
+
+
+@respx.mock
+async def test_setup_understands_the_new_top_level_error_contract():
+    respx.post("http://api:8000/connections/brevo").respond(
+        400, json={"error_code": "brevo_sender_unverified", "message": "private upstream text"}
+    )
+    with pytest.raises(ConnectionSetupError, match="Add and verify this sender") as error:
+        await connect(settings())
+    assert "private upstream text" not in str(error.value)

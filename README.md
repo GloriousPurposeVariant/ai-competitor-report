@@ -184,6 +184,14 @@ and explicitly listed inference configuration. Customer API keys, the API-key pe
 and email-provider credentials must never be passed to n8n.
 Workflow environment access is enabled for this local, trusted-editor PoC.
 
+## Errors and diagnostics
+
+API errors use `{ "error_code": "...", "message": "..." }` with the appropriate HTTP
+status. Each response includes a generated `X-Request-ID`. JSON application logs link
+requests, analyses and deliveries without logging credentials, query strings or reports.
+Read the [failure-demo and recovery guide](docs/reliability.md) for n8n outages, invalid
+inference credentials, revoked email access, timeout behavior and isolated A/B tests.
+
 ## CI and image publishing
 
 Every push and PR runs Ruff lint/format, mypy, pytest with PostgreSQL 16 and

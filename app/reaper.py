@@ -28,6 +28,7 @@ async def reap_once(
         Analysis.created_at < now - timedelta(minutes=settings.queued_timeout_minutes),
     )
     count = 0
+    expired_ids = []
     async with factory.begin() as session:
         records = await session.scalars(
             select(Analysis)
@@ -39,7 +40,7 @@ async def reap_once(
         for record in records:
             source = AnalysisState(record.status)
             code = "n8n_timeout" if source == AnalysisState.RUNNING else "dispatch_timeout"
-            count += await transition(
+            changed = await transition(
                 session,
                 record.id,
                 record.customer_id,
@@ -48,6 +49,13 @@ async def reap_once(
                 error_code=code,
                 error_message=ERROR_MESSAGES[code],
             )
+            count += changed
+            if changed:
+                expired_ids.append((record.id, code))
+    for identifier, code in expired_ids:
+        logger.warning(
+            "analysis_expired", extra={"analysis_id": str(identifier), "error_code": code}
+        )
     return count
 
 
