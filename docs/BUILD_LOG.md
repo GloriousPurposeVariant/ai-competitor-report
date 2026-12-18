@@ -610,3 +610,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: The isolated Docker API builds, migrates to 0002 and starts healthy.
   Health requests produce no URL access logs. All 255 tests pass with blank Google
   environment settings; the user's running stack and environment were not changed.
+
+### chore: prepare local Gmail protection keys without displaying them
+- What: Added a Docker-run setup helper that fills only missing/blank Fernet and
+  state-signing keys in the ignored .env file, using an atomic replacement.
+- Why: Users should not copy secret output from a terminal or accidentally rotate
+  keys while completing Google setup. Existing secrets and unrelated settings stay intact.
+- How to check: Two Docker tests verify valid independent keys, repeat-run preservation,
+  no printed secrets, duplicate-assignment rejection and no temporary leftovers.
+  Ruff and uncached mypy pass.
