@@ -862,3 +862,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Workflow/schema drift checks, credential scan and n8n JavaScript
   tests pass. A live minimal structured request with the low setting returned STOP;
   this establishes inference access, not yet a completed competitive report.
+
+### fix: allow bounded time for live structured inference
+- What: Extended only inference HTTP calls from 120 to 240 seconds for both adapters.
+  Research/callback timeouts stay ten seconds and the workflow stays at ten minutes.
+- Why: Repeated live reports finished at roughly 145 seconds (research plus the
+  two-minute inference deadline), while small structured Gemini requests succeeded.
+- How to check: Workflow tests assert each node's appropriate timeout. Retry limits,
+  the single repair branch and the backend deadline are unchanged; rerun the live demo.

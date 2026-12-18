@@ -97,12 +97,15 @@ attempt, then `invalid_report`. No evidence gives `research_failed`. Unexpected
 Code transform errors produce `n8n_failed` where a callback remains possible.
 The backend's deadline handles executions that never return a callback.
 
-Provider calls have a 120-second timeout and no HTTP retries. A repair is another
+Provider calls have a 240-second timeout and no HTTP retries. A repair is another
 inference call to the same provider. The workflow and Compose default both set a
 10-minute deadline, including when UI import omits the workflow setting; the
 backend times out running analyses after 15 minutes by default. Signed callbacks
 may retry three times because terminal callback handling is idempotent. Provider
 errors and keys are never copied into the callback.
+The four-minute inference limit accommodates slower structured reports; research
+and callback requests retain their shorter ten-second limit. The overall workflow
+deadline still applies to research plus both possible inference calls.
 
 The API waits 10 seconds for the initial webhook acknowledgement by default. On a
 busy Docker host, a cold n8n worker can exceed that even while `/healthz` is healthy.

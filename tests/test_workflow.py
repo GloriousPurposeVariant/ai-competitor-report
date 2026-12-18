@@ -20,7 +20,8 @@ def test_http_nodes_disable_redirects_and_keep_provider_keys_out_of_research():
     for node in nodes.values():
         if node["type"].endswith(".httpRequest"):
             assert node["parameters"]["options"]["redirect"]["redirect"]["followRedirects"] is False
-            assert node["parameters"]["options"]["timeout"] <= 120000
+            expected_timeout = 240000 if node["name"].startswith(("Gemini", "Anthropic")) else 10000
+            assert node["parameters"]["options"]["timeout"] == expected_timeout
     for name in ("Fetch Robots", "Fetch Pages"):
         headers = nodes[name]["parameters"]["headerParameters"]["parameters"]
         assert [item["name"] for item in headers] == ["User-Agent"]
