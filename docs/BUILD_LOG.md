@@ -548,3 +548,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Nineteen mocked Google tests pass in Docker: PKCE forms, offline
   scope requirements, identity, message IDs, revoked tokens, throttling and timeouts.
   Ruff and uncached mypy pass; no live Google calls were made.
+
+### feat: connect and disconnect each customer's Gmail account
+- What: Added private consent/start/callback and owner-scoped connection endpoints.
+  Callback state is consumed before Google calls; reconnect clears the old credential.
+- Why: Resolve the customer from authenticated start and signed state, keep refresh
+  tokens encrypted, and expose only safe connection metadata.
+- How to check: Eleven Docker API tests pass: PKCE, encrypted storage, concurrent
+  replay, expired/replaced links, missing consent, reconnect and A/B isolation.
+  Ruff and uncached mypy pass. Google endpoints are mocked.
