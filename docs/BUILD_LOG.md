@@ -838,3 +838,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Run the pinned n8n Node tests. Public IPv4/IPv6/mapped addresses must
   pass; private, metadata, multicast and reserved addresses must remain blocked.
   Recreate n8n after this Compose change before running a live report.
+
+### docs: finish setup and milestone handoff
+- What: Updated the README, private seed capture, final demo links, Gemini setup,
+  n8n import instructions and cold-worker acknowledgement guidance.
+- Why: A fresh reviewer needs a complete path through the finished PoC without
+  earlier conversation context or stale milestone checkpoints.
+- How to check: Follow the setup/demo guides. Local Docker validation passes 343
+  Python tests with 89.22% application coverage; verify final CI before merging.

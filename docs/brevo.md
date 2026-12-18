@@ -43,7 +43,7 @@ binds each encrypted key and selected sender to the authenticated app customer.
 
 ## 2. Update the Docker API
 
-After checking out the reviewed M4 changes, run from the repository:
+After checking out the reviewed changes, run from the repository:
 
 ```sh
 docker compose build dev api

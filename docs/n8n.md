@@ -1,4 +1,4 @@
-# Research workflow (M3)
+# Research workflow
 
 `n8n/competitive_analysis.workflow.json` is the single importable workflow for all
 customers. The API passes only research inputs, an analysis ID and its fixed
@@ -26,22 +26,30 @@ through the same graph; no customer-specific workflow or n8n credential is neede
    webhook path `competitive-analysis`, with execution-data saving disabled.
    The workflow authenticates `X-Webhook-Token` in its first Code node and returns
    202 only for accepted input. The editor's temporary test webhook is not used.
-4. With **Competitive analysis** open, choose **Export JSON** from its workflow
-   menu and save the download to `.tmp/m3-ui.workflow.json`. Confirm the canvas
-   contains the imported nodes before exporting; a new blank workflow is not the
-   reviewed report workflow.
+4. If you edit the workflow, export it to an ignored `.tmp/` file for review.
    Do not pin input/output data or replace environment expressions with secrets.
-   Tell the assistant when it is ready so it can scan the export, reconcile UI
-   metadata/edits with the tested sources, and finish the milestone review.
+   Reconcile changes with the assembler and tests before replacing the tracked export.
+5. Run the [Docker demo](demo.md) with public company URLs and a recipient inbox.
+   Inference and email are separate operations; offline tests do not prove either
+   live model access or inbox delivery.
 
-The user's UI import and published workflow were verified on 18 December 2026.
-The downloaded file contained an empty workflow, so the saved **Competitive analysis**
-workflow was exported directly from the local n8n instance. Its Code nodes and
-connections matched the tested source. Omitted defaults and execution settings
-were restored before publishing it again; user layout and node IDs were preserved.
-The export passed the credential scan. Live inference remains unverified and needs
-private `.env` configuration and actual public company URLs; offline tests do not
-prove it works.
+## Gemini key setup
+
+1. Open [Google AI Studio's API-key page](https://aistudio.google.com/apikey), choose
+   a project and create an API key. Complete any account/project verification
+   Google requests. See the [official key guide](https://aistudio.google.com/docs/api-key).
+2. If you want free inference, confirm your project and selected model have free-tier
+   access in the [current pricing table](https://aistudio.google.com/docs/pricing).
+   Quotas and availability depend on your account; a key alone does not guarantee it.
+3. In the private `.env`, set `LLM_PROVIDER=gemini`, `LLM_MODEL` to a model available
+   to your project with structured output support, and `LLM_API_KEY` to your key.
+   Copy the exact model ID from the [model catalog](https://aistudio.google.com/docs/models).
+   No model ID is hard-coded in this application.
+4. Run `docker compose up -d --no-deps --wait n8n` to apply the settings.
+
+Anthropic uses the same three variables with `LLM_PROVIDER=anthropic` and your
+account's model/key. There is no paid fallback, automatic quota purchase or provider
+switch. A malformed-output repair can consume one additional inference request.
 
 Keep `INTERNAL_API_BASE_URL` at its default `http://api:8000` for this export. The
 workflow accepts exactly that callback host/path plus the supplied analysis ID.
@@ -87,6 +95,12 @@ inference call to the same provider. The workflow and Compose default both set a
 backend times out running analyses after 15 minutes by default. Signed callbacks
 may retry three times because terminal callback handling is idempotent. Provider
 errors and keys are never copied into the callback.
+
+The API waits 10 seconds for the initial webhook acknowledgement by default. On a
+busy Docker host, a cold n8n worker can exceed that even while `/healthz` is healthy.
+Set `N8N_REQUEST_TIMEOUT_SECONDS=30` in `.env` and recreate the API if needed.
+An acknowledgement timeout is uncertain: inspect the previous execution before
+starting another analysis. The API never blindly retries that timeout.
 
 ## Evidence and report limits
 
