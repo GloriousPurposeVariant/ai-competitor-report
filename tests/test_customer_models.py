@@ -20,7 +20,10 @@ async def test_customer_hashes_are_unique(model_engine: AsyncEngine) -> None:
             )
 
 
-async def test_only_one_active_connection_per_customer(model_engine: AsyncEngine) -> None:
+@pytest.mark.parametrize("second_provider", ["gmail", "brevo"])
+async def test_only_one_active_connection_per_customer(
+    model_engine: AsyncEngine, second_provider: str
+) -> None:
     owner = uuid4()
     async with model_engine.begin() as connection:
         await connection.execute(
@@ -40,6 +43,7 @@ async def test_only_one_active_connection_per_customer(model_engine: AsyncEngine
             await connection.execute(
                 insert(EmailConnection).values(
                     customer_id=owner,
+                    provider=second_provider,
                     sender_email="second@example.test",
                     encrypted_refresh_token=secrets.token_urlsafe(32),
                 )

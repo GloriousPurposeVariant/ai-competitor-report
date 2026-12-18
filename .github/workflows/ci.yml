@@ -42,9 +42,23 @@ jobs:
         run: |
           docker run --rm competitor-dev python -m scripts.export_report_schema --check
           docker run --rm competitor-dev python -m scripts.build_workflow --check
+      - name: Pull pinned n8n image
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if docker pull docker.n8n.io/n8nio/n8n:3.6.6; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep "$((attempt * 5))"
+            fi
+          done
+          echo "::error::Unable to download the pinned n8n image after three attempts."
+          exit 1
       - name: Test n8n JavaScript
         run: >-
-          docker run --rm --entrypoint node -v "$PWD:/workspace:ro" -w /workspace
+          docker run --rm --pull never --entrypoint node -v "$PWD:/workspace:ro" -w /workspace
           docker.n8n.io/n8nio/n8n:3.6.6 --test tests/n8n/*.test.cjs
       - name: Test with PostgreSQL and coverage
         run: >-

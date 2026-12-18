@@ -1,10 +1,34 @@
 # Design decisions
 
+## Email provider change requested during M4
+
+Support Gmail and Brevo behind `EmailProvider`. Gmail uses customer OAuth consent;
+Brevo uses a customer-supplied API key and an active verified sender. Provider HTTP
+calls live in adapters; the worker retains common ownership checks, encrypted
+credentials, recipient binding, atomic statuses and duplicate prevention.
+
+Keep one active connection per customer across providers. Connecting a new account
+explicitly replaces the prior connection; a delivery cannot supply an alternate
+provider, connection or recipient. Existing deliveries retain their original
+connection ID, so a reconnect cannot redirect a queued send through a different account.
+There is no automatic provider fallback or email retry after an uncertain outcome.
+
+Migration 0003 renames Gmail-specific storage columns without changing ciphertext.
+Encryption binds customer and credential purpose, distinguishing Gmail refresh tokens
+from Brevo keys. Compatibility ORM aliases retain existing Gmail callers. Downgrade
+refuses to discard non-Gmail connections. Provider credentials are never given to n8n.
+
+Dedicated test accounts and temporary recipient inboxes are allowed for the PoC.
+Brevo may rewrite free sender addresses; record the actual From header and disclose
+that behavior. Provider acceptance and message IDs do not prove recipient delivery.
+Two senders in one Brevo test account demonstrate app-level selection, while separate
+provider accounts are needed to demonstrate independent provider credential boundaries.
+
 ## Scope and delivery
 
 Build a local hiring-assignment PoC. The deadline is 18 December 2026 at
 18:00 IST (16:30 Dubai). M0 establishes the runtime and quality checks;
-later milestones implement customer authentication, research and Gmail delivery.
+later milestones implement customer authentication, research and email delivery.
 Each milestone is a separate reviewed PR. No production deployment is planned.
 
 ## Docker is the execution environment
@@ -38,11 +62,11 @@ does not prove that the evidence supports a claim.
 
 ## Customer email (M4)
 
-The backend selects the authenticated owner's Gmail connection and sends the
-report. Customer email tokens never enter n8n workflow inputs. Encrypt refresh
-tokens at rest with a key outside the database. Delivery is an explicit request,
+The backend selects the authenticated owner's email connection and sends the
+report. Customer email credentials never enter n8n workflow inputs. Encrypt provider
+credentials at rest with a key outside the database. Delivery is an explicit request,
 uses the recipient fixed at analysis creation, and has its own status history.
-Record Gmail's message ID on success; do not equate it with proof of inbox receipt.
+Record the provider's message ID on success; do not equate it with proof of inbox receipt.
 
 ## Deferred decisions
 

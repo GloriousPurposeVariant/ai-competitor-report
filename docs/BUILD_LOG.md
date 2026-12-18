@@ -509,3 +509,202 @@ Entries accompany the commit they describe. Commands run from the repository roo
   parameter defaults/settings, preserve UI layout/IDs, publish and export again;
   compare nodes/connections/settings and verify the production webhook rejects an
   unsigned request. CI exercises both provider adapters with offline fixtures.
+
+### chore: add the Fernet encryption dependency for Gmail tokens
+- What: Added cryptography and locked version 51.0.1 with its runtime dependencies.
+- Why: Use maintained authenticated encryption for per-customer refresh tokens
+  and short-lived OAuth PKCE verifiers instead of implementing encryption ourselves.
+- How to check: Docker development/runtime images build with the locked dependency;
+  the existing 166 PostgreSQL-backed tests pass with 92.46% app coverage.
+
+### feat: encrypt Gmail credentials with customer and purpose binding
+- What: Added Fernet token protection and redacted Gmail/OAuth settings, including
+  redirect validation and a separate state-signing secret.
+- Why: A credential copied between customers or between refresh-token and PKCE
+  storage must fail decryption validation. Configuration remains optional until setup.
+- How to check: Fifteen Docker configuration/encryption tests pass, including
+  wrong keys, damaged ciphertext, customer/purpose swaps and unsafe redirect URLs.
+  Ruff and uncached mypy pass.
+
+### feat: persist OAuth attempts and delivery lifecycle timestamps
+- What: Added encrypted PKCE attempt storage, Google account identity, delivery
+  timestamps and a unique index preventing concurrent sends for one analysis.
+- Why: Consent must be single use, and delivery claims need database enforcement.
+- How to check: Twelve Docker migration/model tests pass, including downgrade,
+  re-upgrade and ORM/schema parity. Ruff and uncached mypy pass.
+
+### feat: sign expiring Gmail OAuth state and generate PKCE challenges
+- What: Added customer-bound HMAC state with a ten-minute lifetime and PKCE S256.
+- Why: Callback identity must come from verified state, and exchanged codes must
+  match the verifier retained by this backend.
+- How to check: Eight Docker tests cover signature changes, malformed input,
+  expiry boundaries, future issuance and PKCE. Ruff and uncached mypy pass.
+
+### feat: add the Google OAuth and Gmail HTTP adapter
+- What: Added optional Gmail configuration, consent URL construction, token
+  exchange/refresh, verified identity lookup and a single-attempt Gmail send.
+- Why: Keep credentials in the backend and expose safe errors. An ambiguous send
+  cannot be retried automatically without risking duplicate email.
+- How to check: Nineteen mocked Google tests pass in Docker: PKCE forms, offline
+  scope requirements, identity, message IDs, revoked tokens, throttling and timeouts.
+  Ruff and uncached mypy pass; no live Google calls were made.
+
+### feat: connect and disconnect each customer's Gmail account
+- What: Added private consent/start/callback and owner-scoped connection endpoints.
+  Callback state is consumed before Google calls; reconnect clears the old credential.
+- Why: Resolve the customer from authenticated start and signed state, keep refresh
+  tokens encrypted, and expose only safe connection metadata.
+- How to check: Eleven Docker API tests pass: PKCE, encrypted storage, concurrent
+  replay, expired/replaced links, missing consent, reconnect and A/B isolation.
+  Ruff and uncached mypy pass. Google endpoints are mocked.
+
+### feat: build Gmail MIME messages from the saved report
+- What: Added plain-text/HTML MIME construction with fixed sender and recipient,
+  a correlation Message-ID, and a normalized subject.
+- Why: Preserve the readable report while rejecting invalid addresses and header
+  injection. Message-ID is not treated as a provider deduplication guarantee.
+- How to check: Four Docker tests decode MIME, verify Unicode/body/address handling
+  and reject invalid or equal sender/recipient addresses. Ruff and mypy pass.
+
+### feat: claim deliveries with an explicit atomic status machine
+- What: Added owner-scoped queued/sending/sent/failed transitions and lifecycle times.
+- Why: Only one worker can claim a queued delivery. A sent record requires provider
+  evidence, and terminal outcomes cannot be silently retried or overwritten.
+- How to check: Nine Docker tests cover concurrent claims, cross-owner rejection,
+  immutable terminal outcomes, invalid transitions and required message IDs/errors.
+  Ruff and uncached mypy pass.
+
+### feat: send reports with the owner's verified Gmail credential
+- What: Added a worker that claims once, decrypts the saved connection, refreshes
+  access, verifies Google identity, sends MIME and records provider evidence.
+- Why: Never select another customer's connection or retry an uncertain send.
+  Revoked credentials fail delivery while leaving the completed analysis intact;
+  stale failures cannot erase a newly rotated credential.
+- How to check: Eleven Docker worker tests pass, including concurrent execution,
+  invalid_grant, mismatched identity, encryption, token rotation and send errors.
+  The full 255-test suite passes with 89.14% coverage; Ruff and mypy pass.
+
+### feat: expose owner-scoped report delivery requests and history
+- What: Added delivery POST/GET with fixed recipient/connection selection, safe
+  status responses and guards against simultaneous, successful or uncertain resends.
+- Why: The caller may send only their completed report using their own active Gmail
+  account. An explicit retry is allowed only after a definite failure.
+- How to check: Ten Docker API tests pass with distinct A/B refresh tokens, senders,
+  recipients and message IDs, plus override rejection, 404 isolation and concurrent
+  POSTs. All 255 application tests and uncached typing checks pass.
+
+### feat: expire abandoned deliveries and OAuth attempts
+- What: Extended the background reaper with bounded delivery and consent cleanup.
+  Queued timeouts are definitely unsent; sending timeouts have an unknown outcome.
+- Why: Process interruptions must not leave permanent in-progress statuses or trigger
+  automatic email retries. Cleanup failures are logged without database details.
+- How to check: Seven new Docker reaper cases and the existing reaper tests pass,
+  covering deadlines, terminal records, expired PKCE and cancellation after errors.
+  The full suite passes with 89.14% coverage; Ruff and mypy pass.
+
+### chore: pass Gmail settings only to the API and suppress callback access logs
+- What: Added optional blank Gmail variables to the template and API environment,
+  and disabled runtime Uvicorn access logs.
+- Why: OAuth code/state appear in callback URLs. Gmail secrets must stay out of
+  access logs and the n8n environment; research works before Gmail is configured.
+- How to check: The isolated Docker API builds, migrates to 0002 and starts healthy.
+  Health requests produce no URL access logs. All 255 tests pass with blank Google
+  environment settings; the user's running stack and environment were not changed.
+
+### chore: prepare local Gmail protection keys without displaying them
+- What: Added a Docker-run setup helper that fills only missing/blank Fernet and
+  state-signing keys in the ignored .env file, using an atomic replacement.
+- Why: Users should not copy secret output from a terminal or accidentally rotate
+  keys while completing Google setup. Existing secrets and unrelated settings stay intact.
+- How to check: Two Docker tests verify valid independent keys, repeat-run preservation,
+  no printed secrets, duplicate-assignment rejection and no temporary leftovers.
+  Ruff and uncached mypy pass.
+
+### docs: explain Google setup and per-customer Gmail delivery
+- What: Added the Google Cloud checklist, private Docker setup, A/B consent/send
+  steps, retry limits, local disconnect semantics and encryption-key rotation note.
+  Updated the README and HTTP examples for M4.
+- Why: The remaining live consent and Sent/inbox checks require the user's accounts.
+  Mocked tests and provider message IDs must not be presented as inbox evidence.
+- How to check: Review docs/gmail.md and requests.http. Docker runtime/migrations,
+  255 application tests, two setup-helper tests, 21 Node tests, uncached types and
+  export/schema drift checks pass. Git history and staged configuration scan clean.
+
+### ci: retry transient n8n image downloads before running tests
+- What: Added an explicit three-attempt image pull with short backoff and a five-minute
+  step limit. The JavaScript test command uses the downloaded image with pull disabled.
+- Why: Main CI run 50259334553 failed before tests because Docker Hub reset the anonymous
+  token request. The release checks on the same commit passed. Retry only image download;
+  do not hide application or test failures with whole-job retries.
+- How to check: Docker actionlint passes. A simulated Docker command verifies immediate
+  success, recovery on attempt three and nonzero exit after three failures. All 21 Node
+  tests pass. The original failed main job was rerun; PR CI verifies the updated workflow.
+
+### feat: generalize encrypted connections for Gmail and Brevo
+- What: Added migration 0003 with provider-neutral credential/identity columns,
+  Gmail compatibility aliases and one active connection per customer across providers.
+- Why: Delivery must use one deliberately selected owner connection. Provider changes
+  must preserve existing Gmail ciphertext and must not silently discard Brevo records.
+- How to check: Migration/model and existing Gmail connection/worker tests pass in Docker.
+  The data-preservation test checks upgrade/downgrade and rejects a lossy downgrade.
+  Ruff and uncached mypy pass.
+
+### feat: share safe email errors and bind credentials to their provider
+- What: Added a shared email error contract and a separate Brevo API-key encryption
+  purpose. Existing Gmail error imports remain compatible.
+- Why: Copying encrypted credentials between customers or providers must fail, and
+  provider error bodies must not expose credentials or private upstream details.
+- How to check: Seven encryption tests and nineteen Google-client tests pass in Docker;
+  Ruff and uncached mypy pass. Both Gmail and Brevo ciphertext reject cross-provider use.
+
+### refactor: send email through a provider interface
+- What: Added a provider protocol, a Gmail adapter and provider selection; the delivery
+  worker now handles ownership, encryption and lifecycle independently of Gmail HTTP calls.
+- Why: Add providers without duplicating tenant isolation, retry guards or state handling.
+  Google identity verification and refresh-token rotation remain inside the Gmail adapter.
+- How to check: All twenty-one existing delivery worker/API tests pass in Docker through
+  the shared interface, including distinct A/B credentials, concurrency and revoked tokens.
+  Ruff and uncached typing checks pass.
+
+### feat: add the Brevo sender verification and delivery adapter
+- What: Added fixed-endpoint Brevo API calls, verified sender lookup and message-ID
+  handling behind the shared provider interface. Brevo works without Google settings.
+- Why: Each customer supplies their own credential and selects a sender it can access.
+  Account restrictions, quotas and uncertain sends must fail safely without fallback.
+- How to check: Eighteen mocked Brevo tests pass for identity, API-key headers,
+  message content, invalid keys, credits, rate limits, redirects and timeouts.
+  Full Docker suite: 296 tests, 89.77% coverage; Ruff and uncached mypy pass.
+
+### feat: connect customer-owned Brevo senders through the API
+- What: Added authenticated Brevo connection creation, encrypted API-key storage,
+  provider-neutral connection metadata and delivery configuration selection.
+- Why: Switching providers replaces only the caller's active connection and unused
+  consent links. Failed setup leaves the current connection intact.
+- How to check: Ten new API cases cover A/B keys and senders, mixed Gmail/Brevo use,
+  switching, disconnect, secret-safe validation and failure without provider fallback.
+  All 296 Docker tests pass with 89.77% coverage; runtime migration 0003 is healthy.
+
+### feat: connect Brevo from a private Docker setup file
+- What: Added a setup CLI that reads customer/API credentials from an ignored local
+  environment file, connects through the backend and prints only public metadata.
+- Why: Keep keys out of command arguments, logs and exported request collections.
+  Reject insecure remote API URLs and do not echo provider error responses.
+- How to check: Eight Docker setup tests pass for redaction, failures and URL validation.
+  The full 296-test suite, Ruff, uncached mypy and runtime image build pass.
+
+### docs: provide Gmail and Brevo setup paths for test accounts
+- What: Added Brevo signup/sender/API-key instructions, private A/B connection files,
+  Docker update commands and delivery verification steps. Updated README/Gmail links.
+- Why: The user requested provider choice and test accounts without personal inboxes.
+  Custom domains remain optional; free-address rewriting and temporary inbox limits
+  are disclosed. A shared test account is not claimed as provider-account isolation.
+- How to check: Follow docs/brevo.md. All 296 Docker tests pass; live Brevo setup and
+  inbox verification remain user steps. The API was built and migrated in isolation.
+
+### docs: record the provider-agnostic email agreement and requests
+- What: Updated the working agreement, architecture decisions and HTTP examples for
+  the user's Gmail/Brevo requirement and explicit one-connection provider selection.
+- Why: Keep future contributors and manual tests aligned with the accepted scope,
+  credential boundaries, fixed recipients and no-fallback behavior.
+- How to check: Review the placeholder-only Brevo requests and design notes.
+  Existing Docker quality checks pass; final secret/pre-commit checks run before push.

@@ -1,5 +1,6 @@
 from typing import Literal
 
+from cryptography.fernet import Fernet
 from pydantic import Field, HttpUrl, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -32,12 +33,36 @@ class Settings(BaseSettings):
     queued_timeout_minutes: float = Field(default=1, ge=1, le=60)
     reaper_interval_seconds: float = Field(default=30, gt=0, le=300)
     reaper_enabled: bool = False
+    google_client_id: str = ""
+    google_client_secret: SecretStr | None = Field(default=None, min_length=1)
+    google_redirect_uri: HttpUrl = HttpUrl("http://localhost:8000/oauth/google/callback")
+    oauth_state_secret: SecretStr | None = Field(default=None, min_length=32)
+    email_token_encryption_key: SecretStr | None = None
+    gmail_request_timeout_seconds: float = Field(default=15, gt=0, le=60)
+    delivery_timeout_minutes: float = Field(default=5, ge=2, le=60)
 
-    @field_validator("n8n_webhook_url", "internal_api_base_url")
+    @field_validator("n8n_webhook_url", "internal_api_base_url", "google_redirect_uri")
     @classmethod
     def service_url_without_credentials(cls, value: HttpUrl) -> HttpUrl:
         if value.username or value.password or value.query or value.fragment:
             raise ValueError(
                 "Service URLs must not contain credentials, query strings or fragments"
             )
+        return value
+
+    @field_validator("google_redirect_uri")
+    @classmethod
+    def secure_google_redirect(cls, value: HttpUrl) -> HttpUrl:
+        if value.scheme != "https" and value.host not in {"localhost", "127.0.0.1", "[::1]"}:
+            raise ValueError("OAuth redirects require HTTPS except on loopback")
+        return value
+
+    @field_validator("email_token_encryption_key")
+    @classmethod
+    def valid_encryption_key(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None:
+            try:
+                Fernet(value.get_secret_value())
+            except (ValueError, TypeError):
+                raise ValueError("Use a valid URL-safe base64 Fernet key") from None
         return value

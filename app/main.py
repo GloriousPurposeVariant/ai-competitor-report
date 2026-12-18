@@ -10,7 +10,9 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from app.analyses import router as analyses_router
 from app.callbacks import router as callbacks_router
 from app.config import Settings
+from app.connections import router as connections_router
 from app.db import create_engine
+from app.deliveries import router as deliveries_router
 from app.identity import router as identity_router
 from app.reaper import reap_forever
 
@@ -40,6 +42,8 @@ app = FastAPI(title="Competitive Analysis API", version="0.1.0", lifespan=lifesp
 app.include_router(identity_router)
 app.include_router(analyses_router)
 app.include_router(callbacks_router)
+app.include_router(connections_router)
+app.include_router(deliveries_router)
 
 
 @app.exception_handler(RequestValidationError)

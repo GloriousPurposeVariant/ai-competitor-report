@@ -24,7 +24,9 @@ The user's instructions take precedence. Keep the PoC small and explain decision
   Allow the user's available free-tier access. Never fall back to paid inference.
 - Customer identity comes only from a verified API key, never request data.
 - Scope customer queries to the authenticated owner; hide other owners with 404.
-- Gmail tokens stay in the backend. Use the owner's connection and the recipient
+- Support Gmail OAuth and Brevo API-key adapters behind the shared email interface.
+  Each customer selects one active connection; never fall back between providers.
+- Email credentials stay in the backend. Use the owner's connection and the recipient
   fixed when the analysis was created. Analysis and delivery statuses are separate.
 - Facts need collected source evidence. Missing information is unavailable.
 
@@ -40,7 +42,7 @@ The user's instructions take precedence. Keep the PoC small and explain decision
 ## Milestones
 
 M0 bootstrap and CI/CD; M1 data and auth; M2 analysis API and callbacks;
-M3 n8n research and reports; M4 Gmail connections and deliveries;
+M3 n8n research and reports; M4 Gmail/Brevo connections and deliveries;
 M5 reliability and isolation; M6 documentation and demo.
 
 Do not claim that mocked integrations demonstrate live email delivery.

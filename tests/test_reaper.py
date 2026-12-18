@@ -81,8 +81,11 @@ async def test_reaper_logs_storage_failure_and_remains_cancellable(
 ):
     reap = AsyncMock(side_effect=SQLAlchemyError("private database details"))
     monkeypatch.setattr("app.reaper.reap_once", reap)
+    deliveries = AsyncMock(side_effect=SQLAlchemyError("private delivery database details"))
+    monkeypatch.setattr("app.reaper.reap_deliveries", deliveries)
     monkeypatch.setattr("app.reaper.asyncio.sleep", AsyncMock(side_effect=asyncio.CancelledError))
     with pytest.raises(asyncio.CancelledError):
         await reap_forever(None, workflow_settings)
+    deliveries.assert_awaited_once()
     assert "analysis_reaper_storage_error" in caplog.text
     assert "private database details" not in caplog.text
