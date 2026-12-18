@@ -639,3 +639,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Docker actionlint passes. A simulated Docker command verifies immediate
   success, recovery on attempt three and nonzero exit after three failures. All 21 Node
   tests pass. The original failed main job was rerun; PR CI verifies the updated workflow.
+
+### feat: generalize encrypted connections for Gmail and Brevo
+- What: Added migration 0003 with provider-neutral credential/identity columns,
+  Gmail compatibility aliases and one active connection per customer across providers.
+- Why: Delivery must use one deliberately selected owner connection. Provider changes
+  must preserve existing Gmail ciphertext and must not silently discard Brevo records.
+- How to check: Migration/model and existing Gmail connection/worker tests pass in Docker.
+  The data-preservation test checks upgrade/downgrade and rejects a lossy downgrade.
+  Ruff and uncached mypy pass.
