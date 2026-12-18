@@ -61,3 +61,13 @@ async def test_validation_and_unknown_routes_use_the_same_contract(error_client)
         assert set(response.json()) == {"error_code", "message"}
         assert response.json()["error_code"] == code
         assert private not in response.text
+
+
+async def test_openapi_documents_the_actual_validation_error_shape(error_client):
+    client, _ = error_client
+    schema = (await client.get("/openapi.json")).json()
+    response_schema = schema["paths"]["/validate"]["post"]["responses"]["422"]["content"][
+        "application/json"
+    ]["schema"]
+    assert response_schema == {"$ref": "#/components/schemas/ApiError"}
+    assert set(schema["components"]["schemas"]["ApiError"]["required"]) == {"error_code", "message"}

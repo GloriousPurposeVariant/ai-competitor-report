@@ -762,3 +762,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
   overrides, duplicate sends and credential/report leakage into logs or n8n dispatches.
 - How to check: Three new Docker integration cases pass with real PostgreSQL and mocked
   provider HTTP. Existing Gmail and mixed-provider suites cover the other email adapter.
+
+### docs: align generated API schemas with the error contract
+- What: Registered the shared ApiError response model before routes are included.
+- Why: Swagger and generated clients must describe the same error_code/message fields
+  actually returned by validation and HTTP error handlers.
+- How to check: Docker OpenAPI tests verify the 422 response references ApiError and its
+  two required fields. Error-handler cases, Ruff and uncached mypy pass.

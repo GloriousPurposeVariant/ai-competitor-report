@@ -5,9 +5,16 @@ from collections.abc import Mapping
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
 from app.email_errors import ERROR_MESSAGES
+
+
+class ApiError(BaseModel):
+    error_code: str
+    message: str
+
 
 STATUS_ERRORS = {
     400: ("invalid_request", "The request is invalid."),
@@ -77,6 +84,10 @@ async def internal_error(request: Request, error: Exception) -> JSONResponse:
 
 
 def install_error_handlers(application: FastAPI) -> None:
+    # Apply before including routers so OpenAPI's validation responses match reality.
+    application.router.responses.update(
+        {status: {"model": ApiError} for status in (*STATUS_ERRORS, 500)}
+    )
     application.add_exception_handler(HTTPException, http_error)
     application.add_exception_handler(RequestValidationError, invalid_request)
     application.add_exception_handler(Exception, internal_error)
