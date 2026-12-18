@@ -700,3 +700,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   are disclosed. A shared test account is not claimed as provider-account isolation.
 - How to check: Follow docs/brevo.md. All 296 Docker tests pass; live Brevo setup and
   inbox verification remain user steps. The API was built and migrated in isolation.
+
+### docs: record the provider-agnostic email agreement and requests
+- What: Updated the working agreement, architecture decisions and HTTP examples for
+  the user's Gmail/Brevo requirement and explicit one-connection provider selection.
+- Why: Keep future contributors and manual tests aligned with the accepted scope,
+  credential boundaries, fixed recipients and no-fallback behavior.
+- How to check: Review the placeholder-only Brevo requests and design notes.
+  Existing Docker quality checks pass; final secret/pre-commit checks run before push.

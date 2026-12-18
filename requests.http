@@ -85,3 +85,25 @@ Authorization: Bearer {{customerAKey}}
 
 ### Missing key returns 401 (M1)
 GET {{baseUrl}}/me
+
+### Connect Customer A with Brevo (M4)
+# Prefer scripts.connect_brevo with an ignored private file; see docs/brevo.md.
+# These placeholders belong in your HTTP client's private environment, never in Git.
+POST {{baseUrl}}/connections/brevo
+Authorization: Bearer {{customerAKey}}
+Content-Type: application/json
+
+{
+  "api_key": "{{brevoAApiKey}}",
+  "sender_email": "{{brevoASenderEmail}}"
+}
+
+### Connect Customer B with Brevo (M4)
+POST {{baseUrl}}/connections/brevo
+Authorization: Bearer {{customerBKey}}
+Content-Type: application/json
+
+{
+  "api_key": "{{brevoBApiKey}}",
+  "sender_email": "{{brevoBSenderEmail}}"
+}
