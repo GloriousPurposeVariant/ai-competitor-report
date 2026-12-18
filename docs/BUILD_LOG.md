@@ -717,3 +717,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: Correlate failures without exposing customer inputs, OAuth codes or provider keys.
 - How to check: Eleven focused Docker tests cover nested sensitive fields, exceptions,
   arbitrary messages and invalid context. Ruff and uncached mypy pass.
+
+### feat: define a consistent safe API error contract
+- What: Added shared HTTP, validation and unexpected-error handlers returning only
+  error_code and message. Existing authentication headers and no-store caching are preserved.
+- Why: Clients need one error format, without rejected inputs or upstream error text.
+- How to check: Twelve Docker error-handler cases cover status codes, malformed inputs,
+  unknown routes and safe email errors. Ruff and uncached mypy pass.
