@@ -846,3 +846,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
   earlier conversation context or stale milestone checkpoints.
 - How to check: Follow the setup/demo guides. Local Docker validation passes 343
   Python tests with 89.22% application coverage; verify final CI before merging.
+
+### fix: support explicit Gemini thinking levels
+- What: Added an optional validated GEMINI_THINKING_LEVEL setting for initial and
+  repair requests. Blank preserves provider defaults; Anthropic is unaffected.
+- Why: The live Hydrogen setup defaults to high thinking, which can exhaust the
+  bounded request budget before producing a report. Expose the supported latency
+  control without hard-coding a model, increasing paid budgets or changing providers.
+- How to check: Run n8n inference tests for omitted, valid and invalid settings,
+  both request stages and Anthropic isolation; rebuild the export before use.

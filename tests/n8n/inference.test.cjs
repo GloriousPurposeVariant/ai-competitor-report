@@ -23,6 +23,19 @@ test('missing configuration and unsafe model names fail without changing provide
   }
 });
 
+test('Gemini thinking level is explicit, validated and isolated from Anthropic', () => {
+  assert.equal(prepareInference(bundle, environment, schema).request_body.generationConfig.thinkingConfig, undefined);
+  const configured = { ...environment, GEMINI_THINKING_LEVEL: 'low' };
+  for (const previous of [null, '{}']) {
+    const request = prepareInference(bundle, configured, schema, previous);
+    assert.deepEqual(request.request_body.generationConfig.thinkingConfig, { thinkingLevel: 'low' });
+    assert.equal(request.request_body.generationConfig.maxOutputTokens, 8192);
+  }
+  assert.equal(prepareInference(bundle, { ...configured, GEMINI_THINKING_LEVEL: 'invalid' }, schema).configured, false);
+  const anthropic = prepareInference(bundle, { ...configured, LLM_PROVIDER: 'anthropic' }, schema);
+  assert.equal(JSON.stringify(anthropic).includes('thinkingLevel'), false);
+});
+
 test('both provider envelopes normalize into the same JSON report', () => {
   const expected = { summary: 'Example' };
   const gemini = parseProviderResponse({ statusCode: 200, body: { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(expected) }] } }] } }, 'gemini', schema);

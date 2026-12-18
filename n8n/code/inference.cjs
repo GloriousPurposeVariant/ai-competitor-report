@@ -51,10 +51,15 @@ function prepareInference(bundle, environment, schema, previousText = null) {
   const prompt = JSON.stringify(context);
   if (prompt.length > 125000) return { configured: false, error_code: 'research_failed' };
   const grammar = providerSchema(schema);
+  const thinkingLevel = environment.GEMINI_THINKING_LEVEL || '';
+  if (provider === 'gemini' && thinkingLevel && !['minimal', 'low', 'medium', 'high', 'xhigh'].includes(thinkingLevel)) {
+    return { configured: false, error_code: 'llm_error' };
+  }
   if (provider === 'gemini') return {
     configured: true, provider, url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     request_body: { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { maxOutputTokens: 8192, responseMimeType: 'application/json', responseJsonSchema: grammar } },
+      generationConfig: { maxOutputTokens: 8192, responseMimeType: 'application/json', responseJsonSchema: grammar,
+        ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}) } },
   };
   return { configured: true, provider, url: 'https://api.anthropic.com/v1/messages',
     request_body: { model, max_tokens: 8192, system, messages: [{ role: 'user', content: prompt }], output_config: { format: { type: 'json_schema', schema: grammar } } } };
