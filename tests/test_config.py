@@ -2,6 +2,7 @@ import secrets
 from pathlib import Path
 
 import pytest
+from cryptography.fernet import Fernet
 from pydantic import ValidationError
 
 from app.config import Settings
@@ -15,6 +16,9 @@ def test_settings_load_env_without_exposing_secrets(
     monkeypatch.setenv("DB_PASSWORD", credential)
     monkeypatch.setenv("LLM_API_KEY", credential)
     monkeypatch.setenv("API_KEY_PEPPER", credential)
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", credential)
+    monkeypatch.setenv("OAUTH_STATE_SECRET", credential)
+    monkeypatch.setenv("EMAIL_TOKEN_ENCRYPTION_KEY", Fernet.generate_key().decode())
     monkeypatch.setenv("LLM_PROVIDER", "anthropic")
     monkeypatch.setenv("LLM_MODEL", "chosen-by-user")
 
@@ -44,7 +48,15 @@ def test_settings_read_dotenv_and_ignore_other_service_fields(
 
 @pytest.mark.parametrize(
     "name,value",
-    [("DB_PORT", "0"), ("LLM_PROVIDER", "unsupported"), ("API_KEY_PEPPER", "short")],
+    [
+        ("DB_PORT", "0"),
+        ("LLM_PROVIDER", "unsupported"),
+        ("API_KEY_PEPPER", "short"),
+        ("OAUTH_STATE_SECRET", "short"),
+        ("EMAIL_TOKEN_ENCRYPTION_KEY", "invalid"),
+        ("GOOGLE_REDIRECT_URI", "http://app.example.com/oauth/google/callback"),
+        ("GOOGLE_REDIRECT_URI", "https://app.example.com/callback?token=invalid"),
+    ],
 )
 def test_settings_reject_invalid_configuration(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str, value: str

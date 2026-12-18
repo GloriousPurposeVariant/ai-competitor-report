@@ -516,3 +516,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
   and short-lived OAuth PKCE verifiers instead of implementing encryption ourselves.
 - How to check: Docker development/runtime images build with the locked dependency;
   the existing 166 PostgreSQL-backed tests pass with 92.46% app coverage.
+
+### feat: encrypt Gmail credentials with customer and purpose binding
+- What: Added Fernet token protection and redacted Gmail/OAuth settings, including
+  redirect validation and a separate state-signing secret.
+- Why: A credential copied between customers or between refresh-token and PKCE
+  storage must fail decryption validation. Configuration remains optional until setup.
+- How to check: Fifteen Docker configuration/encryption tests pass, including
+  wrong keys, damaged ciphertext, customer/purpose swaps and unsafe redirect URLs.
+  Ruff and uncached mypy pass.
