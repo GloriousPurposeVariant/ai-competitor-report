@@ -74,3 +74,18 @@ test('full backend schema checks required fields, bounds, enums and nested refer
   assert.equal(validShape([1, 5], arraySchema), true);
   for (const bad of [[], [0], [6], [true], [1, 2, 3]]) assert.equal(validShape(bad, arraySchema), false);
 });
+
+test('both providers and repair receive limits omitted from the API grammar', () => {
+  const full = require('../../n8n/report.schema.json');
+  for (const provider of ['gemini', 'anthropic']) {
+    for (const previous of [null, '{}']) {
+      const prepared = prepareInference(bundle, { ...environment, LLM_PROVIDER: provider }, full, previous);
+      const text = provider === 'gemini' ? prepared.request_body.contents[0].parts[0].text : prepared.request_body.messages[0].content;
+      const prompt = JSON.parse(text);
+      assert.deepEqual(prompt.validation_schema, full);
+      assert.equal(prompt.validation_schema.properties.limitations.maxItems, 20);
+      assert.equal(prompt.validation_schema.properties.profiles.minItems, 3);
+      assert.equal(prompt.validation_schema.$defs.Recommendation.properties.priority.maximum, 5);
+    }
+  }
+});

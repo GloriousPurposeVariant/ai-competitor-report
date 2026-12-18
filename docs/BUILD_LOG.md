@@ -876,3 +876,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: Keep the delivered n8n JSON synchronized with the tested assembler.
 - How to check: Run workflow drift and credential checks plus the pinned JavaScript
   suite; import/publish the export and retain the overall ten-minute workflow deadline.
+
+### fix: include the complete report contract in inference prompts
+- What: Added the full validation schema to initial and repair prompts for both
+  providers, alongside the provider-compatible grammar; regenerated the export.
+- Why: The provider grammar drops bounds it cannot enforce. Live malformed reports
+  exposed that the model's prompt also needed the exact lengths, counts and ranges,
+  including the twenty-item limitations cap, to repair against the real contract.
+- How to check: Inference tests verify both adapters and both stages receive the
+  original schema. Run export drift/credential checks and the real n8n CI workflow.
