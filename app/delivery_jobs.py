@@ -131,8 +131,12 @@ async def _record_failure(
     factory: Factory, delivery_id: UUID, customer_id: UUID, code: str
 ) -> None:
     async with factory.begin() as session:
-        await transition_delivery(
+        changed = await transition_delivery(
             session, delivery_id, customer_id, State.SENDING, State.FAILED, error_code=code
+        )
+    if changed:
+        logger.warning(
+            "delivery_failed", extra={"delivery_id": str(delivery_id), "error_code": code}
         )
 
 
@@ -145,6 +149,7 @@ async def send_delivery(
                 session, delivery_id, customer_id, State.QUEUED, State.SENDING
             ):
                 return
+        logger.info("delivery_sending", extra={"delivery_id": str(delivery_id)})
         try:
             message_id = await _send(factory, settings, delivery_id, customer_id)
         except EmailError as error:
@@ -156,9 +161,11 @@ async def send_delivery(
             await _record_failure(factory, delivery_id, customer_id, "email_provider_unavailable")
             return
         async with factory.begin() as session:
-            await transition_delivery(
+            changed = await transition_delivery(
                 session, delivery_id, customer_id, State.SENDING, State.SENT, message_id=message_id
             )
+        if changed:
+            logger.info("delivery_sent", extra={"delivery_id": str(delivery_id)})
     except (SQLAlchemyError, OSError):
         # No provider retry on storage failure: the reaper records an unknown outcome.
         logger.error("delivery_storage_error", extra={"delivery_id": str(delivery_id)})

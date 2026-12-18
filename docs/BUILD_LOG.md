@@ -746,3 +746,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: Follow an analysis across separate request IDs without logging research inputs or reports.
 - How to check: Docker analysis, dispatch and callback suites pass. Events are emitted after
   successful database commits and rejected/duplicate transitions preserve existing results.
+
+### feat: trace delivery outcomes and timeout recovery
+- What: Added delivery creation/sending/sent/failed and committed timeout events, including
+  analysis/delivery IDs and safe failure codes without recipient or credential values.
+- Why: Diagnose interrupted work while preserving the no-resend rule for uncertain delivery.
+- How to check: Docker delivery worker and reaper suites cover revoked access, ambiguous
+  sends and stale jobs. All state changes still use atomic owner-scoped transitions.

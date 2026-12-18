@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
@@ -12,6 +13,7 @@ from app.email_providers import provider_for
 from app.models import Analysis, EmailConnection, EmailDelivery
 
 router = APIRouter(prefix="/analyses", tags=["deliveries"])
+logger = logging.getLogger(__name__)
 
 
 @router.post("/{analysis_id}/deliveries", status_code=202)
@@ -77,6 +79,10 @@ async def create_delivery(
     )
     session.add(delivery)
     await session.commit()
+    logger.info(
+        "delivery_created",
+        extra={"analysis_id": str(analysis.id), "delivery_id": str(delivery.id)},
+    )
     tasks.add_task(
         send_delivery,
         request.app.state.session_factory,

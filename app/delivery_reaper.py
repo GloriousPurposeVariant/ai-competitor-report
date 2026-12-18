@@ -1,3 +1,4 @@
+import logging
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import and_, delete, func, or_, select
@@ -8,6 +9,8 @@ from app.delivery_state import DeliveryState as State
 from app.delivery_state import transition_delivery
 from app.models import EmailDelivery
 from app.models.customer import GmailOAuthState
+
+logger = logging.getLogger(__name__)
 
 
 async def reap_deliveries(
@@ -26,6 +29,7 @@ async def reap_deliveries(
         ),
     )
     count = 0
+    expired_ids = []
     async with factory.begin() as session:
         records = await session.scalars(
             select(EmailDelivery)
@@ -37,9 +41,12 @@ async def reap_deliveries(
         for record in records:
             source = State(record.status)
             code = "email_dispatch_timeout" if source == State.QUEUED else "email_delivery_unknown"
-            count += await transition_delivery(
+            changed = await transition_delivery(
                 session, record.id, record.customer_id, source, State.FAILED, error_code=code
             )
+            count += changed
+            if changed:
+                expired_ids.append((record.id, record.analysis_id, code))
         expired_states = (
             select(GmailOAuthState.id)
             .where(GmailOAuthState.expires_at <= now)
@@ -48,4 +55,13 @@ async def reap_deliveries(
             .with_for_update(skip_locked=True)
         )
         await session.execute(delete(GmailOAuthState).where(GmailOAuthState.id.in_(expired_states)))
+    for identifier, analysis_id, code in expired_ids:
+        logger.warning(
+            "delivery_expired",
+            extra={
+                "delivery_id": str(identifier),
+                "analysis_id": str(analysis_id),
+                "error_code": code,
+            },
+        )
     return count
