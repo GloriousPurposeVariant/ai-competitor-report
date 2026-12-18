@@ -813,3 +813,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Nine Docker runner tests pass for A/B ownership, saved formats,
   repeat resumes, lost responses, failed analysis/delivery and unsafe run paths.
   Ruff, mypy, shell syntax and the Docker --help command pass.
+
+### docs: add the complete Docker demo walkthrough
+- What: Added distinct A/B input templates, private setup, resumable report and
+  explicit delivery commands, equivalent curl calls and a recording checklist.
+- Why: A reviewer can repeat the demonstration with one sender first, then both
+  customers, and distinguish provider acceptance from verified inbox delivery.
+- How to check: Validate the example inputs with AnalysisInput; run the documented
+  Docker --help command and report/resume checks. Templates contain no real inboxes.
