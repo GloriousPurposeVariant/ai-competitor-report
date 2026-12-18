@@ -665,3 +665,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: All twenty-one existing delivery worker/API tests pass in Docker through
   the shared interface, including distinct A/B credentials, concurrency and revoked tokens.
   Ruff and uncached typing checks pass.
+
+### feat: add the Brevo sender verification and delivery adapter
+- What: Added fixed-endpoint Brevo API calls, verified sender lookup and message-ID
+  handling behind the shared provider interface. Brevo works without Google settings.
+- Why: Each customer supplies their own credential and selects a sender it can access.
+  Account restrictions, quotas and uncertain sends must fail safely without fallback.
+- How to check: Eighteen mocked Brevo tests pass for identity, API-key headers,
+  message content, invalid keys, credits, rate limits, redirects and timeouts.
+  Full Docker suite: 296 tests, 89.77% coverage; Ruff and uncached mypy pass.

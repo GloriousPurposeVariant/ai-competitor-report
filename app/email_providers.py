@@ -1,5 +1,6 @@
 from pydantic import SecretStr
 
+from app.brevo_provider import BrevoProvider
 from app.config import Settings
 from app.email_errors import EmailError
 from app.email_provider import EmailProvider
@@ -17,4 +18,6 @@ def provider_for(name: str, settings: Settings) -> EmailProvider:
     encryption_key(settings)
     if name == "gmail":
         return GmailProvider(gmail_configuration(settings))
+    if name == "brevo":
+        return BrevoProvider()
     raise EmailError("email_provider_unsupported")
