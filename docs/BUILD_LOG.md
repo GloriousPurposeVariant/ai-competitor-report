@@ -803,3 +803,13 @@ Entries accompany the commit they describe. Commands run from the repository roo
   or leaking provider responses into a recording.
 - How to check: Docker pytest tests/test_demo_http.py --no-cov passes seven cases,
   including a real curl request to a local HTTP server; Ruff and mypy pass.
+
+### feat: add a resumable customer demo
+- What: Added the Docker shell entry point and runner for one customer or A/B,
+  report downloads, reciprocal isolation checks, and explicit email delivery.
+  Private state records request intent before writes and retains analysis IDs.
+- Why: Review reports before sending and resume interrupted polling without
+  automatically repeating inference or an uncertain email request.
+- How to check: Nine Docker runner tests pass for A/B ownership, saved formats,
+  repeat resumes, lost responses, failed analysis/delivery and unsafe run paths.
+  Ruff, mypy, shell syntax and the Docker --help command pass.
