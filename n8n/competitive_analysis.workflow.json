@@ -558,7 +558,7 @@
               "followRedirects": false
             }
           },
-          "timeout": 120000,
+          "timeout": 240000,
           "response": {
             "response": {
               "fullResponse": true,
@@ -606,7 +606,7 @@
               "followRedirects": false
             }
           },
-          "timeout": 120000,
+          "timeout": 240000,
           "response": {
             "response": {
               "fullResponse": true,
@@ -732,7 +732,7 @@
               "followRedirects": false
             }
           },
-          "timeout": 120000,
+          "timeout": 240000,
           "response": {
             "response": {
               "fullResponse": true,
@@ -780,7 +780,7 @@
               "followRedirects": false
             }
           },
-          "timeout": 120000,
+          "timeout": 240000,
           "response": {
             "response": {
               "fullResponse": true,

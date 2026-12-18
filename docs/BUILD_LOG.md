@@ -870,3 +870,9 @@ Entries accompany the commit they describe. Commands run from the repository roo
   two-minute inference deadline), while small structured Gemini requests succeeded.
 - How to check: Workflow tests assert each node's appropriate timeout. Retry limits,
   the single repair branch and the backend deadline are unchanged; rerun the live demo.
+
+### build: refresh bounded inference timeouts in the workflow
+- What: Regenerated the importable graph with the four-minute provider-call limit.
+- Why: Keep the delivered n8n JSON synchronized with the tested assembler.
+- How to check: Run workflow drift and credential checks plus the pinned JavaScript
+  suite; import/publish the export and retain the overall ten-minute workflow deadline.
