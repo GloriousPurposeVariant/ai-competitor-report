@@ -821,3 +821,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
   customers, and distinguish provider acceptance from verified inbox delivery.
 - How to check: Validate the example inputs with AnalysisInput; run the documented
   Docker --help command and report/resume checks. Templates contain no real inboxes.
+
+### docs: explain implementation decisions and production limits
+- What: Added the concise implementation note covering research, provider adapters,
+  ownership, credentials, sender/recipient binding, persistence and failure handling.
+- Why: Make the architectural choices and evidence limits reviewable in one place.
+- How to check: Compare the note with the API/workflow contracts and isolation tests;
+  verify that live delivery and stronger production guarantees are not claimed.
