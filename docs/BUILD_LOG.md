@@ -509,3 +509,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
   parameter defaults/settings, preserve UI layout/IDs, publish and export again;
   compare nodes/connections/settings and verify the production webhook rejects an
   unsigned request. CI exercises both provider adapters with offline fixtures.
+
+### chore: add the Fernet encryption dependency for Gmail tokens
+- What: Added cryptography and locked version 51.0.1 with its runtime dependencies.
+- Why: Use maintained authenticated encryption for per-customer refresh tokens
+  and short-lived OAuth PKCE verifiers instead of implementing encryption ourselves.
+- How to check: Docker development/runtime images build with the locked dependency;
+  the existing 166 PostgreSQL-backed tests pass with 92.46% app coverage.
