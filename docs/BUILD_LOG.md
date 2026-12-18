@@ -855,3 +855,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
   control without hard-coding a model, increasing paid budgets or changing providers.
 - How to check: Run n8n inference tests for omitted, valid and invalid settings,
   both request stages and Anthropic isolation; rebuild the export before use.
+
+### build: refresh the workflow for Gemini thinking configuration
+- What: Regenerated the single workflow export and documented the optional control.
+- Why: Imported workflows must contain the same tested request builders as source.
+- How to check: Workflow/schema drift checks, credential scan and n8n JavaScript
+  tests pass. A live minimal structured request with the low setting returned STOP;
+  this establishes inference access, not yet a completed competitive report.

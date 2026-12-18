@@ -47,6 +47,14 @@ through the same graph; no customer-specific workflow or n8n credential is neede
    No model ID is hard-coded in this application.
 4. Run `docker compose up -d --no-deps --wait n8n` to apply the settings.
 
+For a model supporting thinking levels, optionally set `GEMINI_THINKING_LEVEL=low`
+for this bounded demo. Blank keeps the provider default. Supported levels depend
+on the model; see [Google's thinking controls](https://aistudio.google.com/docs/thinking).
+Hydrogen defaults to high thinking, which can spend the output/time budget before
+returning a report. This setting is Gemini-specific; the report contract and
+Anthropic adapter stay unchanged. Reimport/publish the updated workflow if upgrading
+from an older export, then recreate n8n to apply the environment value.
+
 Anthropic uses the same three variables with `LLM_PROVIDER=anthropic` and your
 account's model/key. There is no paid fallback, automatic quota purchase or provider
 switch. A malformed-output repair can consume one additional inference request.
