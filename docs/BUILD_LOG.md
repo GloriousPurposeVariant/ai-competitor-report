@@ -525,3 +525,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Fifteen Docker configuration/encryption tests pass, including
   wrong keys, damaged ciphertext, customer/purpose swaps and unsafe redirect URLs.
   Ruff and uncached mypy pass.
+
+### feat: persist OAuth attempts and delivery lifecycle timestamps
+- What: Added encrypted PKCE attempt storage, Google account identity, delivery
+  timestamps and a unique index preventing concurrent sends for one analysis.
+- Why: Consent must be single use, and delivery claims need database enforcement.
+- How to check: Twelve Docker migration/model tests pass, including downgrade,
+  re-upgrade and ORM/schema parity. Ruff and uncached mypy pass.
