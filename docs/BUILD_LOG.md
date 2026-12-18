@@ -795,3 +795,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - What: Added curl to the development image; the runtime image is unchanged.
 - Why: Run the requested curl-based walkthrough without host Python, Node or curl setup.
 - How to check: Build the development target and run curl --version inside Docker.
+
+### feat: add a private curl client for the demo
+- What: Added a bounded curl client that reads application keys from private files,
+  supplies authorization on stdin, and displays only approved API error codes.
+- Why: Demonstrate real HTTP calls without placing credentials in shell arguments
+  or leaking provider responses into a recording.
+- How to check: Docker pytest tests/test_demo_http.py --no-cov passes seven cases,
+  including a real curl request to a local HTTP server; Ruff and mypy pass.
