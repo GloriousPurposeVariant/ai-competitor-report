@@ -146,7 +146,7 @@ async def test_delivery_prerequisites(authenticated_api, problem, expected):
             analysis.recipient_email = connection.sender_email.upper()
     response = await client.post(f"/analyses/{analysis_id}/deliveries", headers=auth(key))
     assert response.status_code == 409
-    assert response.json()["detail"]["error_code"] == expected
+    assert response.json()["error_code"] == expected
     assert not respx.calls
 
 
@@ -191,4 +191,4 @@ async def test_retry_allowed_only_after_definite_failure(
     second = await client.post(path, headers=auth(key))
     assert second.status_code == (409 if expected else 202)
     if expected:
-        assert second.json()["detail"]["error_code"] == expected
+        assert second.json()["error_code"] == expected

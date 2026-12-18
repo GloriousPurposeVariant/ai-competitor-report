@@ -724,3 +724,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: Clients need one error format, without rejected inputs or upstream error text.
 - How to check: Twelve Docker error-handler cases cover status codes, malformed inputs,
   unknown routes and safe email errors. Ruff and uncached mypy pass.
+
+### refactor: apply the public error contract across API routes
+- What: Installed shared handlers and updated authentication, Gmail, Brevo and delivery
+  assertions for top-level error_code/message responses.
+- Why: Remove the previous mix of detail strings, validation lists and nested error objects.
+- How to check: Docker authentication, connection, delivery, callback and error-handler
+  suites pass. Existing HTTP status codes and ownership checks are preserved.

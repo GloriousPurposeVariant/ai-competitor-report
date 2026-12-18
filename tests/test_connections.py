@@ -109,7 +109,7 @@ async def test_connection_is_encrypted_private_and_owner_scoped(authenticated_ap
     assert (
         await client.delete(f"/connections/{connection_id}", headers=auth(key_b))
     ).status_code == 404
-    assert (await callback(client, params)).json()["detail"]["error_code"] == "oauth_invalid_state"
+    assert (await callback(client, params)).json()["error_code"] == "oauth_invalid_state"
     assert tokens.call_count == 1
     assert (
         await client.delete(f"/connections/{connection_id}", headers=auth(key_a))
@@ -164,7 +164,7 @@ async def test_invalid_consent_never_calls_google(authenticated_api, invalid):
         expected = "oauth_exchange_failed"
     response = await callback(client, params, **extra)
     assert response.status_code == 400
-    assert response.json()["detail"]["error_code"] == expected
+    assert response.json()["error_code"] == expected
     assert len(respx.calls) == 0
 
 
@@ -189,7 +189,7 @@ async def test_failed_exchange_consumes_state_without_connection(authenticated_a
     payload.pop(field)
     route.mock(return_value=httpx.Response(200, json=payload))
     assert (await callback(client, params)).status_code == 400
-    assert (await callback(client, params)).json()["detail"]["error_code"] == "oauth_invalid_state"
+    assert (await callback(client, params)).json()["error_code"] == "oauth_invalid_state"
     assert (await client.get("/connections", headers=auth(key))).json() == []
     assert route.call_count == 1
 

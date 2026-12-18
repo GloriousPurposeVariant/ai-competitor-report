@@ -2,12 +2,11 @@ import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 
-from fastapi import FastAPI, Request
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.analyses import router as analyses_router
+from app.api_errors import install_error_handlers
 from app.callbacks import router as callbacks_router
 from app.config import Settings
 from app.connections import router as connections_router
@@ -39,25 +38,12 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Competitive Analysis API", version="0.1.0", lifespan=lifespan)
+install_error_handlers(app)
 app.include_router(identity_router)
 app.include_router(analyses_router)
 app.include_router(callbacks_router)
 app.include_router(connections_router)
 app.include_router(deliveries_router)
-
-
-@app.exception_handler(RequestValidationError)
-async def invalid_request(request: Request, error: RequestValidationError) -> JSONResponse:
-    # Pydantic normally includes the rejected input, which may contain private data.
-    return JSONResponse(
-        status_code=422,
-        content={
-            "detail": [
-                {"loc": item["loc"], "type": item["type"], "msg": "Invalid request value"}
-                for item in error.errors()
-            ]
-        },
-    )
 
 
 @app.get("/healthz", tags=["health"])

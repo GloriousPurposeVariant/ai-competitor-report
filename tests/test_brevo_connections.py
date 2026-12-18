@@ -138,7 +138,7 @@ async def test_switch_to_brevo_invalidates_unused_oauth_but_preserves_other_owne
     respx.get(SENDERS_URL).mock(return_value=httpx.Response(200, json=sender_payload()))
     connected = await connect(client, key, secrets.token_urlsafe(48))
     assert connected.status_code == 201
-    assert (await callback(client, pending)).json()["detail"]["error_code"] == "oauth_invalid_state"
+    assert (await callback(client, pending)).json()["error_code"] == "oauth_invalid_state"
     other_connections = (await client.get("/connections", headers=auth(other_key))).json()
     assert len(other_connections) == 1
     assert other_connections[0]["id"] == str(other_connection_id)

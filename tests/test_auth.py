@@ -42,7 +42,7 @@ async def test_invalid_keys_return_the_same_401(
     }[case]
     response = await client.get("/me", headers={"Authorization": credential} if credential else {})
     assert response.status_code == 401
-    assert response.json() == {"detail": "Invalid API key"}
+    assert response.json() == {"error_code": "invalid_api_key", "message": "Invalid API key."}
     assert response.headers["www-authenticate"] == "Bearer"
 
 
@@ -53,4 +53,7 @@ async def test_missing_pepper_fails_closed(
     app.state.settings = app.state.settings.model_copy(update={"api_key_pepper": None})
     response = await client.get("/me", headers={"Authorization": f"Bearer {keys[0][1]}"})
     assert response.status_code == 503
-    assert response.json() == {"detail": "Authentication is not configured"}
+    assert response.json() == {
+        "error_code": "auth_not_configured",
+        "message": "Authentication is not configured.",
+    }
