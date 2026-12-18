@@ -42,13 +42,14 @@ async def dispatch_analysis(
         code: str
         try:
             await trigger_analysis(settings, analysis_id, research)
+            logger.info("analysis_dispatched", extra={"analysis_id": str(analysis_id)})
             return
         except N8nError as exc:
             code = exc.code
         except Exception:
             code = "n8n_failed"
         async with factory.begin() as session:
-            await transition(
+            changed = await transition(
                 session,
                 analysis_id,
                 customer_id,
@@ -56,6 +57,11 @@ async def dispatch_analysis(
                 AnalysisState.FAILED,
                 error_code=code,
                 error_message=ERROR_MESSAGES[code],
+            )
+        if changed:
+            logger.warning(
+                "analysis_dispatch_failed",
+                extra={"analysis_id": str(analysis_id), "error_code": code},
             )
     except (SQLAlchemyError, OSError):
         # No exception text/SQL parameters in logs. The reaper handles lost dispatches.

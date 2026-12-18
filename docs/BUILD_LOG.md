@@ -739,3 +739,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
   OAuth queries, unknown paths, credentials, request bodies or exception details.
 - How to check: Docker tests verify twelve concurrent requests retain distinct IDs through
   background work, and unexpected failures/unknown routes expose no private input.
+
+### feat: log committed analysis lifecycle events
+- What: Added analysis creation, n8n acknowledgement, dispatch failure and applied-callback
+  events with analysis IDs and safe error codes.
+- Why: Follow an analysis across separate request IDs without logging research inputs or reports.
+- How to check: Docker analysis, dispatch and callback suites pass. Events are emitted after
+  successful database commits and rejected/duplicate transitions preserve existing results.

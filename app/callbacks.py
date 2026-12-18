@@ -107,6 +107,10 @@ async def receive_callback(
     if not changed:
         logger.info("analysis_callback_ignored", extra={"analysis_id": str(analysis_id)})
         return {"status": "ignored"}
+    logger.info(
+        "analysis_callback_applied",
+        extra={"analysis_id": str(analysis_id), "error_code": changes.get("error_code")},
+    )
     if invalid:
         raise HTTPException(status_code=422, detail="Invalid callback result")
     return {"status": "accepted"}

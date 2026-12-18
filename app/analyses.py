@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from app.db import get_session
 from app.models import Analysis, Customer, EmailDelivery
 
 router = APIRouter(prefix="/analyses", tags=["analyses"])
+logger = logging.getLogger(__name__)
 Owner = Annotated[Customer, Depends(authenticate_customer)]
 Session = Annotated[AsyncSession, Depends(get_session)]
 
@@ -28,6 +30,7 @@ async def create_analysis(
     )
     session.add(record)
     await session.commit()
+    logger.info("analysis_created", extra={"analysis_id": str(record.id)})
     tasks.add_task(
         dispatch_analysis,
         request.app.state.session_factory,
