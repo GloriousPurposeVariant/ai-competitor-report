@@ -656,3 +656,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
   provider error bodies must not expose credentials or private upstream details.
 - How to check: Seven encryption tests and nineteen Google-client tests pass in Docker;
   Ruff and uncached mypy pass. Both Gmail and Brevo ciphertext reject cross-provider use.
+
+### refactor: send email through a provider interface
+- What: Added a provider protocol, a Gmail adapter and provider selection; the delivery
+  worker now handles ownership, encryption and lifecycle independently of Gmail HTTP calls.
+- Why: Add providers without duplicating tenant isolation, retry guards or state handling.
+  Google identity verification and refresh-token rotation remain inside the Gmail adapter.
+- How to check: All twenty-one existing delivery worker/API tests pass in Docker through
+  the shared interface, including distinct A/B credentials, concurrency and revoked tokens.
+  Ruff and uncached typing checks pass.
