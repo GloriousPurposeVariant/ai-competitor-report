@@ -828,3 +828,13 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: Make the architectural choices and evidence limits reviewable in one place.
 - How to check: Compare the note with the API/workflow contracts and isolation tests;
   verify that live delivery and stronger production guarantees are not claimed.
+
+### fix: allow public IPv4 research through the n8n guard
+- What: Removed the blanket IPv4-mapped IPv6 range from the extra SSRF block list.
+  Added regression checks against the installed n8n guard and Compose configuration.
+- Why: Live research exposed that Node's BlockList applies that range to ordinary
+  IPv4 too, blocking every public IPv4 site. Private mapped addresses are already
+  covered by the default IPv4 rules; the broad additional range was incorrect.
+- How to check: Run the pinned n8n Node tests. Public IPv4/IPv6/mapped addresses must
+  pass; private, metadata, multicast and reserved addresses must remain blocked.
+  Recreate n8n after this Compose change before running a live report.
