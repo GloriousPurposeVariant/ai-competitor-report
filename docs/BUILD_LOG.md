@@ -753,3 +753,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: Diagnose interrupted work while preserving the no-resend rule for uncertain delivery.
 - How to check: Docker delivery worker and reaper suites cover revoked access, ambiguous
   sends and stale jobs. All state changes still use atomic owner-scoped transitions.
+
+### test: exercise the complete two-customer report and delivery flow
+- What: Added an API/database flow from authenticated analysis creation through signed
+  callbacks, private report formats, Brevo delivery and disconnect. Added an authentication
+  matrix covering every customer endpoint.
+- Why: Prove the pieces work together and prevent foreign-resource access, recipient
+  overrides, duplicate sends and credential/report leakage into logs or n8n dispatches.
+- How to check: Three new Docker integration cases pass with real PostgreSQL and mocked
+  provider HTTP. Existing Gmail and mixed-provider suites cover the other email adapter.
