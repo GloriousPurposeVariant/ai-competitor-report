@@ -708,3 +708,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
   credential boundaries, fixed recipients and no-fallback behavior.
 - How to check: Review the placeholder-only Brevo requests and design notes.
   Existing Docker quality checks pass; final secret/pre-commit checks run before push.
+
+## M5 — Reliability and isolation
+
+### feat: add secret-safe structured logging
+- What: Added JSON event formatting, recursive credential-field redaction and a strict
+  allowlist of diagnostic fields. Raw messages, exception text and request bodies are omitted.
+- Why: Correlate failures without exposing customer inputs, OAuth codes or provider keys.
+- How to check: Eleven focused Docker tests cover nested sensitive fields, exceptions,
+  arbitrary messages and invalid context. Ruff and uncached mypy pass.
