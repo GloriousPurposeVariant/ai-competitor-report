@@ -27,6 +27,10 @@ approval, sender restrictions and quotas are controlled by Brevo.
    Give it a descriptive test name and save the key privately. The HTTP adapter
    uses an **API key**, not the SMTP key or account password. See
    [Brevo's API-key instructions](https://developers.brevo.com/docs/bolt-new-integration).
+   Leave **Create MCP server API key** off: this app uses the standard HTTP API.
+   If the setup command reports an SMTP key, generate a standard API key and replace
+   only `BREVO_API_KEY` in the private file. Keep the app customer key and sender unchanged.
+   See [Brevo's current API-key guide](https://help.brevo.com/hc/en-us/articles/40159485019794-Create-and-manage-your-API-keys).
 5. Confirm transactional sending is enabled in Brevo. If the account is awaiting
    review, sender verification is incomplete, or free credits are unavailable,
    resolve that in Brevo. This application does not buy credits or enable billing.

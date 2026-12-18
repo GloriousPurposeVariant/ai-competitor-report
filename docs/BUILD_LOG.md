@@ -769,3 +769,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   actually returned by validation and HTTP error handlers.
 - How to check: Docker OpenAPI tests verify the 422 response references ApiError and its
   two required fields. Error-handler cases, Ruff and uncached mypy pass.
+
+### fix: explain SMTP keys during Brevo API setup
+- What: Reject known Brevo SMTP-key inputs locally with the correct dashboard location;
+  documented standard API keys and added coverage for the new top-level error response.
+- Why: The live setup exposed an understandable SMTP/API-key mix-up. Explain the fix
+  without a provider round trip or printing the credential.
+- How to check: Ten Docker setup tests pass, including zero network calls for an SMTP
+  key and safe handling of top-level API errors. Ruff passes.

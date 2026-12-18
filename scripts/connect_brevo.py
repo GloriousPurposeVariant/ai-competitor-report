@@ -45,6 +45,11 @@ class ConnectionSetupError(Exception):
 
 
 async def connect(settings: ConnectionSettings) -> ConnectionDetail:
+    if settings.brevo_api_key.get_secret_value().startswith("xsmtpsib-"):
+        raise ConnectionSetupError(
+            "Use a Brevo API key from Settings > SMTP & API > API Keys & MCP. "
+            "An SMTP key cannot connect through this API."
+        )
     try:
         async with httpx.AsyncClient(timeout=45, follow_redirects=False, trust_env=False) as client:
             response = await client.post(
