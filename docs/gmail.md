@@ -1,5 +1,9 @@
 # Per-customer Gmail delivery
 
+This guide covers the Gmail adapter. For a test setup using a Brevo API key instead
+of Google OAuth, use [Brevo setup](brevo.md). Each customer selects one active
+provider by connecting it; switching clears their previous connection's credential.
+
 M4 adds Gmail connection and delivery endpoints. Automated tests use mocked Google
 responses and real PostgreSQL. Live consent, Gmail Sent evidence and recipient
 inbox checks still require the two demo accounts. No email is sent by setup or CI.
@@ -140,7 +144,7 @@ with analysis still `completed`. Reconnect afterward. This account action is man
 
 ## Encryption, logging and key rotation
 
-Fernet protects refresh tokens and temporary PKCE verifiers at rest. The encrypted
+Fernet protects refresh tokens, Brevo API keys and temporary PKCE verifiers at rest. The encrypted
 envelope also binds the customer and purpose; copying ciphertext between owners
 fails validation. The HMAC state secret is separate. Access tokens exist only during
 Google requests. Backend queries and foreign keys enforce ownership independently.

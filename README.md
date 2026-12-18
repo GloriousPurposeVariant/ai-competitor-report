@@ -1,14 +1,16 @@
 # Competitive Analysis PoC
 
 A FastAPI backend and one reusable n8n workflow will produce evidence-backed
-competitor reports and send them through each customer's own connected Gmail.
+competitor reports and send them through each customer's connected email provider.
 
-**Current milestone: M4, Gmail connections and deliveries.** Each customer can
-connect their own Gmail account and explicitly send a completed report to its saved
+**Current milestone: M4, Gmail and Brevo connections and deliveries.** Each customer can
+connect their own Gmail or Brevo account and explicitly send a completed report to its saved
 recipient. Tokens remain encrypted in the backend; delivery status is separate from
-analysis status. Docker tests cover mocked Google responses and the real n8n engine
-with offline inference fixtures. Live inference, Google consent and Sent/inbox
-evidence still require the user's accounts. Start with [Gmail setup](docs/gmail.md).
+analysis status. Docker tests cover mocked email providers and the real n8n engine
+with offline inference fixtures. Live inference and actual provider/inbox
+evidence still require the user's accounts. Choose [Gmail OAuth](docs/gmail.md) or
+[Brevo API-key setup](docs/brevo.md). Dedicated test accounts and temporary recipient
+inboxes can be used for the PoC; verify actual inbox arrival and sender identity.
 
 ## Run the full local stack
 
@@ -65,8 +67,9 @@ No host Python, Node, PostgreSQL or n8n installation is needed.
 
 7. Follow [the n8n setup checklist](docs/n8n.md#user-setup-and-ui-checkpoint) to
    configure inference privately, import the workflow and publish its webhook.
-8. Follow [the Gmail checklist](docs/gmail.md#google-cloud-setup-checkpoint) to
-   configure the Web OAuth client and connect the two customers' sender accounts.
+8. Connect each customer's sender using [Gmail](docs/gmail.md#google-cloud-setup-checkpoint)
+   or [Brevo](docs/brevo.md). Different customers may choose different providers.
+   Each customer has one active connection; connecting another replaces the previous one.
 
 API docs: <http://localhost:8000/docs>. n8n: <http://localhost:5678>.
 `/healthz` checks API liveness, not whether downstream services are available.
@@ -124,8 +127,9 @@ Other customers receive 404; unfinished reports return 409. All three formats us
 the same validated report, including comparison tables, sources, limitations and
 explicit fact/interpretation labels. Email remains `not_requested` until you call
 `POST /analyses/{analysis_id}/deliveries`. No recipient or connection override is
-accepted. Poll `GET /analyses/{analysis_id}/deliveries` for the result and Gmail
-message ID. See [delivery rules and failures](docs/gmail.md#send-a-completed-report).
+accepted. Poll `GET /analyses/{analysis_id}/deliveries` for the result and
+provider message ID. See [Gmail delivery](docs/gmail.md#send-a-completed-report) or
+[Brevo delivery](docs/brevo.md#4-send-and-verify-the-demo).
 
 Import and publish the workflow before submitting an analysis; otherwise the
 unregistered webhook produces `failed` with `n8n_rejected`. Replace the reserved
@@ -154,19 +158,19 @@ flowchart LR
     Workflow -->|Public evidence| LLM[Configured inference provider]
     LLM -->|Structured result| Workflow
     Workflow -->|Signed callback| API
-    API -->|Owner's Gmail connection| Gmail[Gmail API]
-    Gmail --> Recipient[Fixed report recipient]
+    API -->|Owner's selected connection| Email[Gmail or Brevo API]
+    Email --> Recipient[Fixed report recipient]
 ```
 
 PostgreSQL provides separate databases and users for the API and n8n. The n8n
-database user cannot connect to the application database. Customer Gmail tokens
+database user cannot connect to the application database. Customer email credentials
 belong only to the backend. See [design decisions](docs/DECISIONS.md).
 
 Customer API keys have a UUID locator and a random 256-bit secret. Authentication
 uses a constant-time HMAC-SHA256 comparison with `API_KEY_PEPPER`; the locator alone
 does not authenticate. Composite foreign keys bind deliveries to the same customer's
 analysis and connection and to the analysis's fixed recipient. Analysis and delivery
-states are separate. Gmail failures leave the completed report available.
+states are separate. Email failures leave the completed report available.
 
 Inference uses `LLM_PROVIDER` (`gemini` or `anthropic`), `LLM_MODEL`, and
 `LLM_API_KEY`. Configure a model available through your account, including your
@@ -177,7 +181,7 @@ The report contract stays independent of the provider and model.
 `docker compose config` output, or tokens in screenshots/logs. n8n receives only
 its database credentials, its own encryption key, shared webhook/callback secrets
 and explicitly listed inference configuration. Customer API keys, the API-key pepper
-and Gmail tokens must never be passed to n8n.
+and email-provider credentials must never be passed to n8n.
 Workflow environment access is enabled for this local, trusted-editor PoC.
 
 ## CI and image publishing
@@ -211,7 +215,7 @@ at most five files; generated lockfiles are separate. Every commit has a
 | M1 | Models, migrations and customer API keys |
 | M2 | Analysis endpoints, n8n dispatch, signed callbacks and timeouts |
 | M3 | Reusable research workflow, LLM adapters and validated reports |
-| M4 | Per-customer Gmail OAuth and report delivery |
+| M4 | Per-customer Gmail/Brevo connections and report delivery |
 | M5 | Failure demonstrations, logging and isolation tests |
 | M6 | Complete setup, A/B demo and implementation note |
 

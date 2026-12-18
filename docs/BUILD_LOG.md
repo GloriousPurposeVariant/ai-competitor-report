@@ -691,3 +691,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
   Reject insecure remote API URLs and do not echo provider error responses.
 - How to check: Eight Docker setup tests pass for redaction, failures and URL validation.
   The full 296-test suite, Ruff, uncached mypy and runtime image build pass.
+
+### docs: provide Gmail and Brevo setup paths for test accounts
+- What: Added Brevo signup/sender/API-key instructions, private A/B connection files,
+  Docker update commands and delivery verification steps. Updated README/Gmail links.
+- Why: The user requested provider choice and test accounts without personal inboxes.
+  Custom domains remain optional; free-address rewriting and temporary inbox limits
+  are disclosed. A shared test account is not claimed as provider-account isolation.
+- How to check: Follow docs/brevo.md. All 296 Docker tests pass; live Brevo setup and
+  inbox verification remain user steps. The API was built and migrated in isolation.
