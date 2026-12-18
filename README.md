@@ -3,12 +3,12 @@
 A FastAPI backend and one reusable n8n workflow will produce evidence-backed
 competitor reports and send them through each customer's own connected Gmail.
 
-**Current milestone: M3, research and reports.** One n8n workflow collects public
-evidence, calls the configured Gemini or Anthropic model, and returns signed results.
-The backend validates the report and renders JSON, Markdown and HTML. Docker tests
-exercise the actual workflow with offline provider fixtures. The user's UI import
-and published workflow have been verified; live inference remains unverified.
-Gmail delivery arrives in M4.
+**Current milestone: M4, Gmail connections and deliveries.** Each customer can
+connect their own Gmail account and explicitly send a completed report to its saved
+recipient. Tokens remain encrypted in the backend; delivery status is separate from
+analysis status. Docker tests cover mocked Google responses and the real n8n engine
+with offline inference fixtures. Live inference, Google consent and Sent/inbox
+evidence still require the user's accounts. Start with [Gmail setup](docs/gmail.md).
 
 ## Run the full local stack
 
@@ -65,6 +65,8 @@ No host Python, Node, PostgreSQL or n8n installation is needed.
 
 7. Follow [the n8n setup checklist](docs/n8n.md#user-setup-and-ui-checkpoint) to
    configure inference privately, import the workflow and publish its webhook.
+8. Follow [the Gmail checklist](docs/gmail.md#google-cloud-setup-checkpoint) to
+   configure the Web OAuth client and connect the two customers' sender accounts.
 
 API docs: <http://localhost:8000/docs>. n8n: <http://localhost:5678>.
 `/healthz` checks API liveness, not whether downstream services are available.
@@ -120,7 +122,10 @@ After completion, status includes JSON/Markdown and `delivery_status`. Retrieve 
 specific format with `GET /analyses/{analysis_id}/report?format=json|markdown|html`.
 Other customers receive 404; unfinished reports return 409. All three formats use
 the same validated report, including comparison tables, sources, limitations and
-explicit fact/interpretation labels. Email remains `not_requested` until M4.
+explicit fact/interpretation labels. Email remains `not_requested` until you call
+`POST /analyses/{analysis_id}/deliveries`. No recipient or connection override is
+accepted. Poll `GET /analyses/{analysis_id}/deliveries` for the result and Gmail
+message ID. See [delivery rules and failures](docs/gmail.md#send-a-completed-report).
 
 Import and publish the workflow before submitting an analysis; otherwise the
 unregistered webhook produces `failed` with `n8n_rejected`. Replace the reserved
@@ -149,19 +154,19 @@ flowchart LR
     Workflow -->|Public evidence| LLM[Configured inference provider]
     LLM -->|Structured result| Workflow
     Workflow -->|Signed callback| API
-    API -->|Owner's connection: M4| Gmail[Gmail API]
+    API -->|Owner's Gmail connection| Gmail[Gmail API]
     Gmail --> Recipient[Fixed report recipient]
 ```
 
 PostgreSQL provides separate databases and users for the API and n8n. The n8n
-database user cannot connect to the application database. Future customer tokens
+database user cannot connect to the application database. Customer Gmail tokens
 belong only to the backend. See [design decisions](docs/DECISIONS.md).
 
 Customer API keys have a UUID locator and a random 256-bit secret. Authentication
 uses a constant-time HMAC-SHA256 comparison with `API_KEY_PEPPER`; the locator alone
 does not authenticate. Composite foreign keys bind deliveries to the same customer's
 analysis and connection and to the analysis's fixed recipient. Analysis and delivery
-states are separate; sending through Gmail is implemented in M4.
+states are separate. Gmail failures leave the completed report available.
 
 Inference uses `LLM_PROVIDER` (`gemini` or `anthropic`), `LLM_MODEL`, and
 `LLM_API_KEY`. Configure a model available through your account, including your

@@ -33,7 +33,7 @@ Content-Type: application/json
 }
 
 # Save the returned ID as analysisId in your HTTP client's private environment.
-# Poll until completed or failed; delivery stays not_requested until M4.
+# Poll until completed or failed; delivery stays not_requested until explicit POST below.
 
 ### Poll Customer A's analysis (M2)
 GET {{baseUrl}}/analyses/{{analysisId}}
@@ -50,6 +50,38 @@ Authorization: Bearer {{customerAKey}}
 ### Customer B's identity (M1)
 GET {{baseUrl}}/me
 Authorization: Bearer {{customerBKey}}
+
+### Start Customer A's Gmail consent (M4)
+# Configure Google privately first; see docs/gmail.md. Open the returned URL privately.
+GET {{baseUrl}}/connections/gmail/start
+Authorization: Bearer {{customerAKey}}
+
+### Start Customer B's Gmail consent (M4)
+# Choose Gmail B in the browser. Never share the signed consent URL.
+GET {{baseUrl}}/connections/gmail/start
+Authorization: Bearer {{customerBKey}}
+
+### List Customer A's connections (M4)
+GET {{baseUrl}}/connections
+Authorization: Bearer {{customerAKey}}
+
+### Send A's completed report to its fixed recipient (M4)
+# This request sends real email when Gmail is configured. No override fields are allowed.
+POST {{baseUrl}}/analyses/{{analysisId}}/deliveries
+Authorization: Bearer {{customerAKey}}
+
+### Read A's delivery status and Gmail message ID (M4)
+GET {{baseUrl}}/analyses/{{analysisId}}/deliveries
+Authorization: Bearer {{customerAKey}}
+
+### Customer B cannot send A's report: 404 (M4)
+POST {{baseUrl}}/analyses/{{analysisId}}/deliveries
+Authorization: Bearer {{customerBKey}}
+
+### Disconnect A's connection locally (M4)
+# Save connectionId privately from the connection list. This clears the stored credential.
+DELETE {{baseUrl}}/connections/{{connectionId}}
+Authorization: Bearer {{customerAKey}}
 
 ### Missing key returns 401 (M1)
 GET {{baseUrl}}/me

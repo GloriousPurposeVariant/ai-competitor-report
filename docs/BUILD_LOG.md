@@ -619,3 +619,13 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Two Docker tests verify valid independent keys, repeat-run preservation,
   no printed secrets, duplicate-assignment rejection and no temporary leftovers.
   Ruff and uncached mypy pass.
+
+### docs: explain Google setup and per-customer Gmail delivery
+- What: Added the Google Cloud checklist, private Docker setup, A/B consent/send
+  steps, retry limits, local disconnect semantics and encryption-key rotation note.
+  Updated the README and HTTP examples for M4.
+- Why: The remaining live consent and Sent/inbox checks require the user's accounts.
+  Mocked tests and provider message IDs must not be presented as inbox evidence.
+- How to check: Review docs/gmail.md and requests.http. Docker runtime/migrations,
+  255 application tests, two setup-helper tests, 21 Node tests, uncached types and
+  export/schema drift checks pass. Git history and staged configuration scan clean.
