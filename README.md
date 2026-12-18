@@ -6,8 +6,9 @@ competitor reports and send them through each customer's own connected Gmail.
 **Current milestone: M3, research and reports.** One n8n workflow collects public
 evidence, calls the configured Gemini or Anthropic model, and returns signed results.
 The backend validates the report and renders JSON, Markdown and HTML. Docker tests
-exercise the actual workflow with offline provider fixtures; live inference and the
-user's n8n UI import/export checkpoint remain pending. Gmail delivery arrives in M4.
+exercise the actual workflow with offline provider fixtures. The user's UI import
+and published workflow have been verified; live inference remains unverified.
+Gmail delivery arrives in M4.
 
 ## Run the full local stack
 

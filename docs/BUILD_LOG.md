@@ -498,3 +498,14 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: All 11 Docker evidence tests pass, including fragments for all three
   profiles, description-only customers and path/query mismatches. Ruff and uncached
   mypy pass; CI reruns the complete suite and offline engine on this revision.
+
+### fix: preserve execution deadlines when n8n UI imports omit settings
+- What: Added the 600-second Compose execution default and completed the UI
+  verification notes and import/export checklist.
+- Why: The user's saved 37-node workflow matched the tested code and connections,
+  but UI import omitted its timeout and retention settings. The downloaded file
+  was a separate empty workflow, so the saved workflow was retrieved directly.
+- How to check: The saved export passes the credential scan. Restore reviewed
+  parameter defaults/settings, preserve UI layout/IDs, publish and export again;
+  compare nodes/connections/settings and verify the production webhook rejects an
+  unsigned request. CI exercises both provider adapters with offline fixtures.

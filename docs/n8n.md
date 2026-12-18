@@ -16,20 +16,32 @@ through the same graph; no customer-specific workflow or n8n credential is neede
 2. Run `docker compose up -d --wait`. After editing inference configuration, run
    `docker compose up -d --wait n8n` to recreate n8n with the new environment.
    Open <http://localhost:5678> and create your local owner account if prompted.
-3. In the n8n UI, import `n8n/competitive_analysis.workflow.json` from file. Review
-   the graph and settings, save it, and publish it. It must use the production
+3. In the n8n UI, use the workflow menu's **Import JSON** option to import
+   `n8n/competitive_analysis.workflow.json`. Confirm that the **Competitive analysis**
+   workflow shows all 37 nodes. Review its settings, save it, and publish it.
+   Set the execution timeout to 600 seconds and disable saving successful, failed
+   and manual execution data and execution progress. UI import may omit these
+   workflow settings; Compose also applies the timeout and retention defaults.
+   It must use the production
    webhook path `competitive-analysis`, with execution-data saving disabled.
    The workflow authenticates `X-Webhook-Token` in its first Code node and returns
    202 only for accepted input. The editor's temporary test webhook is not used.
-4. Download the reviewed workflow from the UI to `.tmp/m3-ui.workflow.json`.
+4. With **Competitive analysis** open, choose **Export JSON** from its workflow
+   menu and save the download to `.tmp/m3-ui.workflow.json`. Confirm the canvas
+   contains the imported nodes before exporting; a new blank workflow is not the
+   reviewed report workflow.
    Do not pin input/output data or replace environment expressions with secrets.
    Tell the assistant when it is ready so it can scan the export, reconcile UI
    metadata/edits with the tested sources, and finish the milestone review.
 
-The graph has been imported and exercised through the pinned n8n CLI. The user's
-UI review/export is still pending. The UI checkpoint can be done before configuring
-a live provider. Live inference verification additionally needs private `.env`
-configuration and actual public company URLs; offline tests do not prove it works.
+The user's UI import and published workflow were verified on 18 December 2026.
+The downloaded file contained an empty workflow, so the saved **Competitive analysis**
+workflow was exported directly from the local n8n instance. Its Code nodes and
+connections matched the tested source. Omitted defaults and execution settings
+were restored before publishing it again; user layout and node IDs were preserved.
+The export passed the credential scan. Live inference remains unverified and needs
+private `.env` configuration and actual public company URLs; offline tests do not
+prove it works.
 
 Keep `INTERNAL_API_BASE_URL` at its default `http://api:8000` for this export. The
 workflow accepts exactly that callback host/path plus the supplied analysis ID.
@@ -70,7 +82,8 @@ Code transform errors produce `n8n_failed` where a callback remains possible.
 The backend's deadline handles executions that never return a callback.
 
 Provider calls have a 120-second timeout and no HTTP retries. A repair is another
-inference call to the same provider. The workflow has a 10-minute deadline; the
+inference call to the same provider. The workflow and Compose default both set a
+10-minute deadline, including when UI import omits the workflow setting; the
 backend times out running analyses after 15 minutes by default. Signed callbacks
 may retry three times because terminal callback handling is idempotent. Provider
 errors and keys are never copied into the callback.
