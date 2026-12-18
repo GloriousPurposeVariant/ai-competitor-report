@@ -583,3 +583,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Eleven Docker worker tests pass, including concurrent execution,
   invalid_grant, mismatched identity, encryption, token rotation and send errors.
   The full 255-test suite passes with 89.14% coverage; Ruff and mypy pass.
+
+### feat: expose owner-scoped report delivery requests and history
+- What: Added delivery POST/GET with fixed recipient/connection selection, safe
+  status responses and guards against simultaneous, successful or uncertain resends.
+- Why: The caller may send only their completed report using their own active Gmail
+  account. An explicit retry is allowed only after a definite failure.
+- How to check: Ten Docker API tests pass with distinct A/B refresh tokens, senders,
+  recipients and message IDs, plus override rejection, 404 isolation and concurrent
+  POSTs. All 255 application tests and uncached typing checks pass.
