@@ -601,3 +601,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Seven new Docker reaper cases and the existing reaper tests pass,
   covering deadlines, terminal records, expired PKCE and cancellation after errors.
   The full suite passes with 89.14% coverage; Ruff and mypy pass.
+
+### chore: pass Gmail settings only to the API and suppress callback access logs
+- What: Added optional blank Gmail variables to the template and API environment,
+  and disabled runtime Uvicorn access logs.
+- Why: OAuth code/state appear in callback URLs. Gmail secrets must stay out of
+  access logs and the n8n environment; research works before Gmail is configured.
+- How to check: The isolated Docker API builds, migrates to 0002 and starts healthy.
+  Health requests produce no URL access logs. All 255 tests pass with blank Google
+  environment settings; the user's running stack and environment were not changed.
