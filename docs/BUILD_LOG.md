@@ -557,3 +557,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Eleven Docker API tests pass: PKCE, encrypted storage, concurrent
   replay, expired/replaced links, missing consent, reconnect and A/B isolation.
   Ruff and uncached mypy pass. Google endpoints are mocked.
+
+### feat: build Gmail MIME messages from the saved report
+- What: Added plain-text/HTML MIME construction with fixed sender and recipient,
+  a correlation Message-ID, and a normalized subject.
+- Why: Preserve the readable report while rejecting invalid addresses and header
+  injection. Message-ID is not treated as a provider deduplication guarantee.
+- How to check: Four Docker tests decode MIME, verify Unicode/body/address handling
+  and reject invalid or equal sender/recipient addresses. Ruff and mypy pass.
