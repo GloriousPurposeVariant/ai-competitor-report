@@ -16,6 +16,8 @@ GET {{baseUrl}}/me
 Authorization: Bearer {{customerAKey}}
 
 ### Create Customer A's analysis (M2)
+# Replace the reserved example domains with canonical public company URLs for M3.
+# Import/publish the n8n workflow and configure inference first (docs/n8n.md).
 POST {{baseUrl}}/analyses
 Authorization: Bearer {{customerAKey}}
 Content-Type: application/json
@@ -31,7 +33,7 @@ Content-Type: application/json
 }
 
 # Save the returned ID as analysisId in your HTTP client's private environment.
-# No n8n workflow is installed until M3, so fresh M2 dispatch normally fails.
+# Poll until completed or failed; delivery stays not_requested until M4.
 
 ### Poll Customer A's analysis (M2)
 GET {{baseUrl}}/analyses/{{analysisId}}

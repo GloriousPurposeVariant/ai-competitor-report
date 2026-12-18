@@ -95,9 +95,9 @@ def main() -> int:
     parser.add_argument("paths", nargs="*", type=Path)
     parser.add_argument("--require-export", action="store_true")
     args = parser.parse_args()
-    paths = args.paths or sorted(Path("n8n").rglob("*.json"))
+    paths = args.paths or sorted(Path("n8n").rglob("*.workflow.json"))
     if not paths:
-        print("No n8n exports found (workflow implementation begins in M3).")
+        print("No n8n workflow exports found.")
         return 1 if args.require_export else 0
     failed = False
     for path in paths:

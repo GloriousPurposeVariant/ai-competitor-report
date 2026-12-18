@@ -322,3 +322,190 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: The typed Pydantic adapter already checks correctly without a suppression.
 - How to check: `docker compose run --rm dev mypy --no-incremental app scripts
   migrations`; rerun the 22 callback/schema tests and inspect the updated PR checks.
+
+### feat: define the structured competitive report schema
+- What: Added bounded profiles, comparison cells, insights, SWOT, recommendations
+  and sources, plus reusable synthetic report fixtures.
+- Why: Require three companies and all eight dimensions while preserving explicit
+  unavailable values and the distinction between facts and interpretation.
+- How to check: `docker compose run --rm dev python -m pytest
+  tests/test_report_schemas.py --no-cov`; nine tests, Ruff and uncached mypy pass.
+
+### feat: validate report claims against collected evidence
+- What: Bound profiles to the requested companies, removed unsupported facts,
+  converted unsupported factual cells to unavailable and flagged omissions.
+- Why: Model-generated source metadata cannot authenticate a claim. Source titles
+  and timestamps come from collected pages with nonempty text; interpretations stay labeled.
+- How to check: `docker compose run --rm dev python -m pytest
+  tests/test_report_evidence.py --no-cov`; seven tests, Ruff and mypy pass.
+
+### feat: render consistent Markdown and HTML from validated reports
+- What: Added readable report sections, comparison tables, numbered source links,
+  fact/interpretation labels and escaped model text in both output formats.
+- Why: Generate saved formats from one accepted JSON report. Never trust model HTML
+  or let model text inject active markup into report pages or future email bodies.
+- How to check: `docker compose run --rm dev python -m pytest
+  tests/test_report_renderer.py --no-cov`; three rendering/security tests pass.
+
+### feat: validate and render reports before completing callbacks
+- What: Connected report/evidence checks and backend rendering to signed callbacks.
+  Invalid report structure or mismatched companies now fails with invalid_report.
+- Why: Never complete an analysis with malformed report data or trust independently
+  supplied Markdown. Existing transport Markdown is accepted only for compatibility.
+- How to check: `docker compose run --rm dev`; 153 tests pass with 92.53% coverage.
+  Ruff and uncached mypy pass; callback tests cover malformed reports and removed claims.
+
+### feat: authenticate and validate reusable workflow inputs
+- What: Added tested n8n Code-node helpers for constant-time header authentication,
+  bounded input validation, fixed callback destinations and research-domain planning.
+- Why: One workflow accepts every customer's research inputs without carrying
+  recipients, API keys or caller identity into later nodes.
+- How to check: Run `node --test tests/n8n/input.test.cjs` in the pinned n8n Docker
+  image; four tests pass. The workflow helpers require no inference credentials.
+
+### feat: plan polite research from robots rules
+- What: Added agent-group selection, Allow/Disallow precedence, wildcard/end rules,
+  path normalization, crawl-delay handling and bounded official-site page planning.
+- Why: Skip unavailable/blocked robots responses and sites whose requested delay
+  exceeds the run budget. Missing robots (404/410) permits the small fixed path set.
+- How to check: Run `node --test tests/n8n/robots.test.cjs` in the pinned n8n
+  Docker image; five tests pass, including restrictive and malformed responses.
+
+### feat: collect bounded public evidence for each company
+- What: Added HTTP-result filtering, HTML input caps, deduplicated source metadata,
+  per-page excerpts and independent text budgets for all three companies.
+- Why: Blocked/redirected/error pages are not evidence. Large first-company pages
+  cannot consume the competitors' entire prompt budget; collection limits stay visible.
+- How to check: Run `node --test tests/n8n/evidence.test.cjs` in the pinned n8n
+  Docker image; three tests pass for filtering, caps, empty pages and deduplication.
+
+### feat: export the backend report schema for workflow validation
+- What: Added a Docker-runnable schema exporter, the generated JSON contract and
+  a drift test comparing it to the Pydantic report model.
+- Why: n8n prompts and validation share the backend's field names and constraints
+  without maintaining an independent handwritten report schema.
+- How to check: `docker compose run --rm dev python -m scripts.export_report_schema
+  --check`; the schema drift test and Ruff checks pass.
+
+### feat: add configurable Gemini and Anthropic inference adapters
+- What: Added provider-specific HTTP bodies, a shared evidence-only prompt, native
+  JSON grammars, response normalization and eligibility for one output-repair attempt.
+- Why: Provider/model remain explicit environment choices. Quota, refusal and
+  truncation failures do not trigger retries or a paid-provider fallback.
+- How to check: Run `node --test tests/n8n/inference.test.cjs` in the pinned n8n
+  Docker image; six mocked provider tests pass without external inference calls.
+
+### feat: sign workflow callbacks without exposing provider errors
+- What: Added exact-byte HMAC callback construction for completed reports and safe
+  failure codes, with the analysis identity inside the signed body.
+- Why: Send no shared key or raw provider error in workflow output; backend
+  idempotency makes repeated delivery of the same signed result safe.
+- How to check: Run `node --test tests/n8n/callback.test.cjs` in the pinned n8n
+  Docker image; Unicode signing, secret absence and sanitized failure tests pass.
+
+### feat: assemble the reusable research workflow from tested node sources
+- What: Added the workflow assembler and graph checks for authentication, robots,
+  native HTTP/HTML nodes, evidence, provider branches, one repair and signed callbacks.
+- Why: Keep logic reviewable outside a large export while using real n8n nodes
+  for research and inference. The graph has no loop that can repeat paid work.
+- How to check: `docker compose run --rm dev python -m pytest tests/test_workflow.py
+  --no-cov`; graph/secret checks and uncached mypy pass. The pinned n8n CLI imports it.
+
+### fix: preserve report fields while simplifying provider schemas
+- What: Kept property and definition names intact when removing schema metadata
+  and unsupported bounds from provider grammars.
+- Why: A report's real source field named title must survive removal of schema
+  annotation titles. Otherwise required fields could contradict additionalProperties.
+- How to check: The six Docker Node inference tests pass, including the exported
+  ReportSource title field. Backend validation retains the full original constraints.
+
+### fix: reject report text that PostgreSQL cannot store
+- What: Added UTF-8/null-character validation to report prose and collected source text.
+- Why: Malformed model text must fail validation cleanly rather than produce a
+  database error after an otherwise valid signed callback.
+- How to check: Docker schema/callback/export tests pass (29 cases), including
+  null characters and unpaired Unicode surrogates; schema generation remains unchanged.
+
+### feat: add the importable competitive analysis workflow
+- What: Added the generated single-workflow JSON and a test parsing every embedded
+  Code node in the pinned n8n JavaScript runtime.
+- Why: Provide a concrete import artifact while retaining small, tested source files
+  for review. It uses environment references and contains no saved execution data.
+- How to check: Build/check with `python -m scripts.build_workflow` in dev, scan with
+  `check_n8n_export.py --require-export`, then import into n8n. Offline engine runs
+  have completed A/B reports, one repair and a quota failure. User UI round-trip is pending.
+
+### fix: validate incoming company text before JSONB storage
+- What: Applied the shared UTF-8/null-character check to company names and descriptions.
+- Why: Reject unstoreable request text with 422 before creating an analysis.
+- How to check: `docker compose run --rm dev python -m pytest
+  tests/test_analysis_input.py --no-cov`; all 20 input validation tests pass.
+
+### feat: constrain research networking and workflow data retention
+- What: Enabled n8n DNS/IP SSRF protection, allowed only the API callback hostname,
+  exposed crypto/url helpers, disabled saved execution data and limited concurrency.
+- Why: Research must not reach private hosts or retain credentials/customer inputs
+  in execution history. The bundled workflow uses fixed public-provider URLs.
+- How to check: The real Docker n8n smoke run blocks private DNS and redirects,
+  respects robots rules, completes reports, and sends signed callbacks to the API.
+
+### test: prepare isolated workflow fixtures without live credentials
+- What: Added a Docker command that creates an ignored offline workflow copy and
+  random disposable environment, plus an explicit scripts package for typing.
+- Why: Repeatable engine checks must never use live inference or overwrite the
+  user's environment. Only test provider URLs and synthetic-data retention differ.
+- How to check: Run `python -m scripts.prepare_workflow_test` in the dev image.
+  It creates `.tmp/workflow-test.env` without printing or replacing existing secrets;
+  uncached mypy passes across 30 application, script and migration files.
+
+### test: exercise research and provider branches through the real n8n engine
+- What: Added an isolated Docker overlay, local pages/provider fixtures and an
+  API-driven smoke check for completed reports, failures and customer isolation.
+- Why: Helper mocks cannot establish native node behavior, DNS blocking, HTML
+  extraction, webhook registration or signed callback wiring in the pinned engine.
+- How to check: Follow the offline commands in `docs/n8n.md`. Eight Gemini scenarios
+  and the Anthropic branch pass without live inference; all three report formats
+  are readable only by their owner and delivery stays not_requested.
+
+### ci: require the workflow export and run both offline inference adapters
+- What: Added schema/export drift checks, pinned Node tests and the isolated n8n
+  engine smoke run to CI. The export checker now distinguishes workflows from schemas.
+- Why: A report schema alone must not satisfy the required workflow artifact, and
+  each pushed revision should exercise actual node wiring without paid credentials.
+- How to check: Docker checks pass: 162 Python tests, 92.45% app coverage, 21 Node
+  tests, uncached mypy, export/schema checks, and the clean-volume engine smoke run.
+
+### docs: update local setup and requests for research reports
+- What: Updated the README, empty environment template and HTTP examples for M3.
+- Why: Users need the published workflow, canonical company URLs and private model
+  configuration before live analysis; offline checks and pending UI work stay explicit.
+- How to check: Follow the Docker setup and workflow links. All environment values
+  remain blank, and requests contain reserved example domains rather than credentials.
+
+### docs: explain workflow setup, evidence limits and the UI checkpoint
+- What: Added the n8n import/provider guide, reproducible offline engine commands,
+  report callback contract and rendering/research design decisions.
+- Why: Keep live versus offline evidence clear and document coverage/security
+  limits. The original build prompt requires user UI review/export before completion.
+- How to check: Clean Docker volumes pass the documented migrations, import and
+  eight-scenario Gemini smoke check; the Anthropic branch also passes. Follow the
+  numbered UI checklist next; no real provider call or Gmail delivery is claimed.
+
+### fix: match researched websites without URL fragments
+- What: Ignore fragments when matching report profile URLs to stored research inputs.
+- Why: n8n removes fragments before HTTP research. A request such as `/#pricing`
+  must still match its resulting page; changed paths, queries and hosts must fail.
+- How to check: All 11 Docker evidence tests pass, including fragments for all three
+  profiles, description-only customers and path/query mismatches. Ruff and uncached
+  mypy pass; CI reruns the complete suite and offline engine on this revision.
+
+### fix: preserve execution deadlines when n8n UI imports omit settings
+- What: Added the 600-second Compose execution default and completed the UI
+  verification notes and import/export checklist.
+- Why: The user's saved 37-node workflow matched the tested code and connections,
+  but UI import omitted its timeout and retention settings. The downloaded file
+  was a separate empty workflow, so the saved workflow was retrieved directly.
+- How to check: The saved export passes the credential scan. Restore reviewed
+  parameter defaults/settings, preserve UI layout/IDs, publish and export again;
+  compare nodes/connections/settings and verify the production webhook rejects an
+  unsigned request. CI exercises both provider adapters with offline fixtures.

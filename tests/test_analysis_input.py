@@ -64,6 +64,8 @@ def test_rejects_nonpublic_or_credentialed_urls(url: str) -> None:
     [
         ("company", {"name": "No context"}),
         ("company", {"name": " ", "description": "Text"}),
+        ("company", {"name": "Bad\x00name", "description": "Text"}),
+        ("company", {"name": "Name", "description": "Bad\ud800text"}),
         ("recipient_email", "not-an-email"),
         ("priorities", ["unsupported"]),
     ],

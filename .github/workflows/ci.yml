@@ -37,7 +37,15 @@ jobs:
           docker run --rm competitor-dev ruff check .
           docker run --rm competitor-dev ruff format --check .
       - name: Type check
-        run: docker run --rm competitor-dev mypy app scripts migrations
+        run: docker run --rm competitor-dev mypy --no-incremental app scripts migrations
+      - name: Check workflow and report schema drift
+        run: |
+          docker run --rm competitor-dev python -m scripts.export_report_schema --check
+          docker run --rm competitor-dev python -m scripts.build_workflow --check
+      - name: Test n8n JavaScript
+        run: >-
+          docker run --rm --entrypoint node -v "$PWD:/workspace:ro" -w /workspace
+          docker.n8n.io/n8nio/n8n:3.6.6 --test tests/n8n/*.test.cjs
       - name: Test with PostgreSQL and coverage
         run: >-
           docker run --rm --network host -v "$PWD:/workspace"
@@ -55,6 +63,22 @@ jobs:
           docker run --rm -v "$PWD:/workspace:ro"
           competitor-dev gitleaks git --redact /workspace
       - name: Check n8n exports
-        run: docker run --rm competitor-dev python scripts/check_n8n_export.py
+        run: docker run --rm competitor-dev python scripts/check_n8n_export.py --require-export
       - name: Build runtime image
         run: docker build --target runtime -t competitor-api .
+      - name: Exercise offline workflow through real n8n
+        run: |
+          docker run --rm -v "$PWD:/workspace" competitor-dev python -m scripts.prepare_workflow_test
+          workflow_compose() {
+            docker compose --env-file .tmp/workflow-test.env -p workflow-ci \
+              -f docker-compose.yml -f tests/docker-compose.workflow.yml "$@"
+          }
+          trap 'workflow_compose down --volumes' EXIT
+          workflow_compose build api dev workflow-fixture
+          workflow_compose run --rm api alembic upgrade head
+          workflow_compose up -d --wait api n8n workflow-fixture
+          workflow_compose exec -T n8n n8n import:workflow --input=/workflow-test/offline.workflow.json
+          workflow_compose exec -T n8n n8n publish:workflow --id=CompetitivePoC01
+          workflow_compose run --rm dev python -m tests.workflow_smoke
+          TEST_LLM_PROVIDER=anthropic workflow_compose up -d --wait n8n
+          workflow_compose run --rm dev python -m tests.workflow_smoke --quick --provider anthropic

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.check_n8n_export import check_file, inspect
+from scripts.check_n8n_export import check_file, inspect, main
 
 
 @pytest.mark.parametrize(
@@ -51,3 +51,13 @@ def test_reads_exports_and_fails_closed_on_invalid_json(tmp_path: Path) -> None:
     path.write_text("42", encoding="utf-8")
     assert check_file(path) == ["expected a workflow object or array"]
     assert check_file(tmp_path / "missing.json") == ["unreadable or invalid JSON"]
+
+
+def test_required_export_does_not_accept_the_report_schema_alone(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["check_n8n_export.py", "--require-export"])
+    Path("n8n").mkdir()
+    Path("n8n/report.schema.json").write_text("{}", encoding="utf-8")
+    assert main() == 1
+    Path("n8n/example.workflow.json").write_text('{"nodes": []}', encoding="utf-8")
+    assert main() == 0

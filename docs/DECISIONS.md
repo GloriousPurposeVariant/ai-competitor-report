@@ -46,10 +46,10 @@ Record Gmail's message ID on success; do not equate it with proof of inbox recei
 
 ## Deferred decisions
 
-- Live inference model: choose from the user's available provider access in M3.
+- Live inference model: user configures an available structured-output model privately.
 - Google OAuth setup: user checklist and consent before M4 live verification.
 - Durable work dispatch, recovery and duplicate-send handling: M2/M4/M5.
-- Public research access limits and demonstration inputs: M3.
+- Public demonstration inputs: select canonical URLs that permit this small crawler.
 
 ## M1: identity and database constraints
 
@@ -76,3 +76,33 @@ like the database's encryption configuration. Lost keys are not recoverable.
 Migrations run explicitly through the runtime image. Do not create tables at API
 startup. Tests migrate isolated schemas, exercise constraints there, then remove
 only those generated schemas. Production data is never a test fixture.
+
+## M3: evidence, providers and rendering
+
+Use one graph with native n8n HTTP/HTML nodes and small JavaScript helpers. Generate
+the import artifact from reviewed helpers and a Pydantic schema export, then
+reconcile the user's UI review/export before marking the milestone complete.
+The CLI import and actual offline engine executions are automated in CI; they
+verify wiring but do not demonstrate live inference.
+
+Keep report validation and rendering in FastAPI so JSON, Markdown and HTML share
+the same accepted data. Enforce exact company order, required comparison dimensions
+and collected source membership. Remove unsupported factual claims and add a
+limitation. Render prose as escaped text and label interpretation explicitly.
+The backend cannot establish semantic truth from source membership alone.
+
+Use official HTTP APIs for Gemini and Anthropic, selected by environment. Native
+structured-output grammar reduces malformed JSON; the backend remains the final
+validator. Allow only one repair of malformed output. Quota/refusal/truncation
+errors never trigger another provider or automatic inference retry.
+
+Research is deliberately small: robots rules, serial requests, fixed official-site
+paths, no redirects or browser execution, and per-company excerpt budgets. This
+reduces collection coverage and must be disclosed in each report. Native n8n SSRF
+protection permits only the fixed API host on the private network. The default
+callback hostname is therefore part of the bundled Docker/workflow contract.
+
+Disable product execution-data persistence and keep provider keys in environment
+expressions. The local editor is trusted; stronger runner isolation and streaming
+download caps remain follow-ups. Keep the agreed PostgreSQL 16 stack despite the
+pinned n8n runtime's compatibility warning. See [workflow details](n8n.md).
