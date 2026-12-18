@@ -788,3 +788,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
   correlate each probe and omit synthetic keys, input values and OAuth query data.
   Final local suite: 327 tests pass with 89.22% application coverage. Lint, formatting,
   uncached typing, repository hooks, runtime build/migration and secret-history scans pass.
+
+## M6 — Documentation and demo
+
+### build: include curl in the Docker demo tools
+- What: Added curl to the development image; the runtime image is unchanged.
+- Why: Run the requested curl-based walkthrough without host Python, Node or curl setup.
+- How to check: Build the development target and run curl --version inside Docker.
