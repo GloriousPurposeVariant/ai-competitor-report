@@ -19,6 +19,12 @@ from app.models import Analysis, Customer
 from app.security import generate_api_key, hash_api_key
 
 
+@pytest.fixture(autouse=True)
+def test_environment(monkeypatch):
+    # Keep pytest's capture handlers; runtime JSON logging is checked separately.
+    monkeypatch.setenv("APP_ENV", "test")
+
+
 @pytest.fixture
 def database_settings() -> Settings:
     if not os.getenv("TEST_DB_HOST"):

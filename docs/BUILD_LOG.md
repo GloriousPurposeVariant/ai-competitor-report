@@ -731,3 +731,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: Remove the previous mix of detail strings, validation lists and nested error objects.
 - How to check: Docker authentication, connection, delivery, callback and error-handler
   suites pass. Existing HTTP status codes and ownership checks are preserved.
+
+### feat: correlate requests and background tasks without logging inputs
+- What: Added generated X-Request-ID headers and context, safe JSON request events,
+  generic unexpected-error responses, and runtime logging setup.
+- Why: Trace API and background failures without trusting supplied request IDs or logging
+  OAuth queries, unknown paths, credentials, request bodies or exception details.
+- How to check: Docker tests verify twelve concurrent requests retain distinct IDs through
+  background work, and unexpected failures/unknown routes expose no private input.

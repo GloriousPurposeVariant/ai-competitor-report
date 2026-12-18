@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 
@@ -13,12 +14,16 @@ from app.connections import router as connections_router
 from app.db import create_engine
 from app.deliveries import router as deliveries_router
 from app.identity import router as identity_router
+from app.logging_config import configure_logging
 from app.reaper import reap_forever
+from app.request_logging import RequestLoggingMiddleware
 
 
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     settings = Settings()
+    if settings.app_env != "test":
+        configure_logging()
     engine = create_engine(settings)
     application.state.settings = settings
     application.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
@@ -28,6 +33,7 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         else None
     )
     try:
+        logging.getLogger(__name__).info("application_started")
         yield
     finally:
         if reaper is not None:
@@ -39,6 +45,7 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Competitive Analysis API", version="0.1.0", lifespan=lifespan)
 install_error_handlers(app)
+app.add_middleware(RequestLoggingMiddleware)
 app.include_router(identity_router)
 app.include_router(analyses_router)
 app.include_router(callbacks_router)
