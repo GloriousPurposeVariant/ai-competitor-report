@@ -532,3 +532,10 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - Why: Consent must be single use, and delivery claims need database enforcement.
 - How to check: Twelve Docker migration/model tests pass, including downgrade,
   re-upgrade and ORM/schema parity. Ruff and uncached mypy pass.
+
+### feat: sign expiring Gmail OAuth state and generate PKCE challenges
+- What: Added customer-bound HMAC state with a ten-minute lifetime and PKCE S256.
+- Why: Callback identity must come from verified state, and exchanged codes must
+  match the verifier retained by this backend.
+- How to check: Eight Docker tests cover signature changes, malformed input,
+  expiry boundaries, future issuance and PKCE. Ruff and uncached mypy pass.
