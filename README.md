@@ -186,6 +186,8 @@ Every push and PR runs Ruff lint/format, mypy, pytest with PostgreSQL 16 and
 coverage, a full-history gitleaks scan, export/schema drift checks, JavaScript tests
 and a runtime Docker build. It also imports and executes the workflow in pinned
 n8n with offline pages and both provider adapters. No live provider key is needed.
+Downloading the pinned n8n image gets up to three attempts for transient registry
+failures. Tests themselves run once and still fail the job on any test failure.
 
 Main-branch and tag pushes run the checks again for that exact revision before
 publishing `ghcr.io/gloriouspurposevariant/ai-competitor-report` with full commit

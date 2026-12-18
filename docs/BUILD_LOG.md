@@ -629,3 +629,13 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Review docs/gmail.md and requests.http. Docker runtime/migrations,
   255 application tests, two setup-helper tests, 21 Node tests, uncached types and
   export/schema drift checks pass. Git history and staged configuration scan clean.
+
+### ci: retry transient n8n image downloads before running tests
+- What: Added an explicit three-attempt image pull with short backoff and a five-minute
+  step limit. The JavaScript test command uses the downloaded image with pull disabled.
+- Why: Main CI run 50259334553 failed before tests because Docker Hub reset the anonymous
+  token request. The release checks on the same commit passed. Retry only image download;
+  do not hide application or test failures with whole-job retries.
+- How to check: Docker actionlint passes. A simulated Docker command verifies immediate
+  success, recovery on attempt three and nonzero exit after three failures. All 21 Node
+  tests pass. The original failed main job was rerun; PR CI verifies the updated workflow.
