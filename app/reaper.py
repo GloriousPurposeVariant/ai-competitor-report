@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.analysis_state import ERROR_MESSAGES, AnalysisState, transition
 from app.config import Settings
+from app.delivery_reaper import reap_deliveries
 from app.models import Analysis
 
 logger = logging.getLogger(__name__)
@@ -56,4 +57,8 @@ async def reap_forever(factory: async_sessionmaker[AsyncSession], settings: Sett
             await reap_once(factory, settings)
         except (SQLAlchemyError, OSError):
             logger.error("analysis_reaper_storage_error")
+        try:
+            await reap_deliveries(factory, settings)
+        except (SQLAlchemyError, OSError):
+            logger.error("delivery_reaper_storage_error")
         await asyncio.sleep(settings.reaper_interval_seconds)

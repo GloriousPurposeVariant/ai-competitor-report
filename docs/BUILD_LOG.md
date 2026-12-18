@@ -592,3 +592,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Ten Docker API tests pass with distinct A/B refresh tokens, senders,
   recipients and message IDs, plus override rejection, 404 isolation and concurrent
   POSTs. All 255 application tests and uncached typing checks pass.
+
+### feat: expire abandoned deliveries and OAuth attempts
+- What: Extended the background reaper with bounded delivery and consent cleanup.
+  Queued timeouts are definitely unsent; sending timeouts have an unknown outcome.
+- Why: Process interruptions must not leave permanent in-progress statuses or trigger
+  automatic email retries. Cleanup failures are logged without database details.
+- How to check: Seven new Docker reaper cases and the existing reaper tests pass,
+  covering deadlines, terminal records, expired PKCE and cancellation after errors.
+  The full suite passes with 89.14% coverage; Ruff and mypy pass.
