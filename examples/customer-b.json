@@ -1,0 +1,9 @@
+{
+  "company": {"name": "ClickUp", "website": "https://clickup.com/"},
+  "competitors": [
+    {"name": "Notion", "website": "https://www.notion.com/"},
+    {"name": "Coda", "website": "https://coda.io/"}
+  ],
+  "priorities": ["positioning", "target_customers"],
+  "recipient_email": "recipient-b@example.com"
+}

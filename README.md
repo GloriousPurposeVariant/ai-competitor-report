@@ -1,15 +1,17 @@
 # Competitive Analysis PoC
 
-A FastAPI backend and one reusable n8n workflow will produce evidence-backed
+A FastAPI backend and one reusable n8n workflow produce evidence-backed
 competitor reports and send them through each customer's connected email provider.
 
-**Current milestone: M4, Gmail and Brevo connections and deliveries.** Each customer can
+**Implementation: M0–M6, including the Docker demo and handoff.** Each customer can
 connect their own Gmail or Brevo account and explicitly send a completed report to its saved
 recipient. Tokens remain encrypted in the backend; delivery status is separate from
 analysis status. Docker tests cover mocked email providers and the real n8n engine
 with offline inference fixtures. Live inference and actual provider/inbox
 evidence still require the user's accounts. Choose [Gmail OAuth](docs/gmail.md) or
-[Brevo API-key setup](docs/brevo.md). Dedicated test accounts and temporary recipient
+[Brevo API-key setup](docs/brevo.md). Start with the [resumable demo](docs/demo.md)
+and read the [implementation note](docs/IMPLEMENTATION_NOTE.md) for design decisions
+and production limits. Dedicated test accounts and temporary recipient
 inboxes can be used for the PoC; verify actual inbox arrival and sender identity.
 
 ## Run the full local stack
@@ -31,7 +33,8 @@ No host Python, Node, PostgreSQL or n8n installation is needed.
 3. Build, migrate the application database, then start all services:
 
    ```sh
-   docker compose build api
+   docker compose build api dev
+   docker compose run --rm --no-deps dev python -m scripts.prepare_gmail_secrets
    docker compose run --rm api alembic upgrade head
    docker compose up -d --wait
    docker compose ps
@@ -41,13 +44,17 @@ No host Python, Node, PostgreSQL or n8n installation is needed.
    On Windows PowerShell, use `curl.exe` or
    `Invoke-RestMethod http://localhost:8000/healthz`.
 
-5. Create Customer A and Customer B:
+5. Create Customer A and Customer B and capture their one-time keys privately.
+   PowerShell:
 
-   ```sh
-   docker compose run --rm api python -m scripts.seed_customers
+   ```powershell
+   New-Item -ItemType Directory -Force .tmp | Out-Null
+   docker compose run --rm api python -m scripts.seed_customers | Set-Content -Encoding utf8 .tmp/customer-keys.json
    ```
 
-   The command prints each new API key once. Save the keys privately; exclude this
+   Bash: `mkdir -p .tmp`, then
+   `docker compose run --rm -T api python -m scripts.seed_customers > .tmp/customer-keys.json`.
+   Open the ignored file privately. The command emits each new API key once; exclude this
    output from logs, screenshots and recordings. Repeat runs keep existing keys
    and do not print them again. The database stores only peppered hashes, so lost
    keys cannot be recovered by rerunning the seed command. Key rotation is a later
@@ -57,7 +64,7 @@ No host Python, Node, PostgreSQL or n8n installation is needed.
    that key's identity. Bash example:
 
    ```sh
-   curl -H "Authorization: Bearer $CUSTOMER_A_API_KEY" http://localhost:8000/me
+   printf 'Authorization: Bearer %s\n' "$CUSTOMER_A_API_KEY" | curl --header @- http://localhost:8000/me
    ```
 
    PowerShell: `Invoke-RestMethod http://localhost:8000/me -Headers @{Authorization = "Bearer $env:CUSTOMER_A_API_KEY"}`.
@@ -70,6 +77,11 @@ No host Python, Node, PostgreSQL or n8n installation is needed.
 8. Connect each customer's sender using [Gmail](docs/gmail.md#google-cloud-setup-checkpoint)
    or [Brevo](docs/brevo.md). Different customers may choose different providers.
    Each customer has one active connection; connecting another replaces the previous one.
+9. Follow the [Docker demo](docs/demo.md) to generate one customer's report or run
+   the full A/B walkthrough, review all formats, and explicitly send using saved IDs.
+
+The protection-key helper in step 3 supports both email providers despite its legacy
+name. It fills missing encryption/OAuth-state secrets without replacing existing values.
 
 API docs: <http://localhost:8000/docs>. n8n: <http://localhost:5678>.
 `/healthz` checks API liveness, not whether downstream services are available.
@@ -92,6 +104,7 @@ docker compose run --rm --no-deps dev mypy --no-incremental app scripts migratio
 docker compose run --rm --no-deps dev python scripts/check_n8n_export.py --require-export
 docker compose run --rm --no-deps dev python -m scripts.export_report_schema --check
 docker compose run --rm --no-deps dev python -m scripts.build_workflow --check
+docker run --rm --pull never --entrypoint node -v "${PWD}:/workspace:ro" -w /workspace docker.n8n.io/n8nio/n8n:3.6.6 --test tests/n8n/*.test.cjs
 docker compose run --rm --no-deps dev gitleaks git --redact /workspace
 docker compose run --rm --no-deps dev pre-commit run --all-files
 ```

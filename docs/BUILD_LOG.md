@@ -788,3 +788,100 @@ Entries accompany the commit they describe. Commands run from the repository roo
   correlate each probe and omit synthetic keys, input values and OAuth query data.
   Final local suite: 327 tests pass with 89.22% application coverage. Lint, formatting,
   uncached typing, repository hooks, runtime build/migration and secret-history scans pass.
+
+## M6 — Documentation and demo
+
+### build: include curl in the Docker demo tools
+- What: Added curl to the development image; the runtime image is unchanged.
+- Why: Run the requested curl-based walkthrough without host Python, Node or curl setup.
+- How to check: Build the development target and run curl --version inside Docker.
+
+### feat: add a private curl client for the demo
+- What: Added a bounded curl client that reads application keys from private files,
+  supplies authorization on stdin, and displays only approved API error codes.
+- Why: Demonstrate real HTTP calls without placing credentials in shell arguments
+  or leaking provider responses into a recording.
+- How to check: Docker pytest tests/test_demo_http.py --no-cov passes seven cases,
+  including a real curl request to a local HTTP server; Ruff and mypy pass.
+
+### feat: add a resumable customer demo
+- What: Added the Docker shell entry point and runner for one customer or A/B,
+  report downloads, reciprocal isolation checks, and explicit email delivery.
+  Private state records request intent before writes and retains analysis IDs.
+- Why: Review reports before sending and resume interrupted polling without
+  automatically repeating inference or an uncertain email request.
+- How to check: Nine Docker runner tests pass for A/B ownership, saved formats,
+  repeat resumes, lost responses, failed analysis/delivery and unsafe run paths.
+  Ruff, mypy, shell syntax and the Docker --help command pass.
+
+### docs: add the complete Docker demo walkthrough
+- What: Added distinct A/B input templates, private setup, resumable report and
+  explicit delivery commands, equivalent curl calls and a recording checklist.
+- Why: A reviewer can repeat the demonstration with one sender first, then both
+  customers, and distinguish provider acceptance from verified inbox delivery.
+- How to check: Validate the example inputs with AnalysisInput; run the documented
+  Docker --help command and report/resume checks. Templates contain no real inboxes.
+
+### docs: explain implementation decisions and production limits
+- What: Added the concise implementation note covering research, provider adapters,
+  ownership, credentials, sender/recipient binding, persistence and failure handling.
+- Why: Make the architectural choices and evidence limits reviewable in one place.
+- How to check: Compare the note with the API/workflow contracts and isolation tests;
+  verify that live delivery and stronger production guarantees are not claimed.
+
+### fix: allow public IPv4 research through the n8n guard
+- What: Removed the blanket IPv4-mapped IPv6 range from the extra SSRF block list.
+  Added regression checks against the installed n8n guard and Compose configuration.
+- Why: Live research exposed that Node's BlockList applies that range to ordinary
+  IPv4 too, blocking every public IPv4 site. Private mapped addresses are already
+  covered by the default IPv4 rules; the broad additional range was incorrect.
+- How to check: Run the pinned n8n Node tests. Public IPv4/IPv6/mapped addresses must
+  pass; private, metadata, multicast and reserved addresses must remain blocked.
+  Recreate n8n after this Compose change before running a live report.
+
+### docs: finish setup and milestone handoff
+- What: Updated the README, private seed capture, final demo links, Gemini setup,
+  n8n import instructions and cold-worker acknowledgement guidance.
+- Why: A fresh reviewer needs a complete path through the finished PoC without
+  earlier conversation context or stale milestone checkpoints.
+- How to check: Follow the setup/demo guides. Local Docker validation passes 343
+  Python tests with 89.22% application coverage; verify final CI before merging.
+
+### fix: support explicit Gemini thinking levels
+- What: Added an optional validated GEMINI_THINKING_LEVEL setting for initial and
+  repair requests. Blank preserves provider defaults; Anthropic is unaffected.
+- Why: The live Hydrogen setup defaults to high thinking, which can exhaust the
+  bounded request budget before producing a report. Expose the supported latency
+  control without hard-coding a model, increasing paid budgets or changing providers.
+- How to check: Run n8n inference tests for omitted, valid and invalid settings,
+  both request stages and Anthropic isolation; rebuild the export before use.
+
+### build: refresh the workflow for Gemini thinking configuration
+- What: Regenerated the single workflow export and documented the optional control.
+- Why: Imported workflows must contain the same tested request builders as source.
+- How to check: Workflow/schema drift checks, credential scan and n8n JavaScript
+  tests pass. A live minimal structured request with the low setting returned STOP;
+  this establishes inference access, not yet a completed competitive report.
+
+### fix: allow bounded time for live structured inference
+- What: Extended only inference HTTP calls from 120 to 240 seconds for both adapters.
+  Research/callback timeouts stay ten seconds and the workflow stays at ten minutes.
+- Why: Repeated live reports finished at roughly 145 seconds (research plus the
+  two-minute inference deadline), while small structured Gemini requests succeeded.
+- How to check: Workflow tests assert each node's appropriate timeout. Retry limits,
+  the single repair branch and the backend deadline are unchanged; rerun the live demo.
+
+### build: refresh bounded inference timeouts in the workflow
+- What: Regenerated the importable graph with the four-minute provider-call limit.
+- Why: Keep the delivered n8n JSON synchronized with the tested assembler.
+- How to check: Run workflow drift and credential checks plus the pinned JavaScript
+  suite; import/publish the export and retain the overall ten-minute workflow deadline.
+
+### fix: include the complete report contract in inference prompts
+- What: Added the full validation schema to initial and repair prompts for both
+  providers, alongside the provider-compatible grammar; regenerated the export.
+- Why: The provider grammar drops bounds it cannot enforce. Live malformed reports
+  exposed that the model's prompt also needed the exact lengths, counts and ranges,
+  including the twenty-item limitations cap, to repair against the real contract.
+- How to check: Inference tests verify both adapters and both stages receive the
+  original schema. Run export drift/credential checks and the real n8n CI workflow.

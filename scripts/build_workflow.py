@@ -287,7 +287,7 @@ def build_workflow() -> dict[str, Any]:
                     "sendBody": True,
                     "specifyBody": "json",
                     "jsonBody": "={{ $json.request_body }}",
-                    "options": response_options(timeout=120000),
+                    "options": response_options(timeout=240000),
                 },
             )
             flow.connect(

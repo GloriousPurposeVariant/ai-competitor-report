@@ -23,6 +23,19 @@ test('missing configuration and unsafe model names fail without changing provide
   }
 });
 
+test('Gemini thinking level is explicit, validated and isolated from Anthropic', () => {
+  assert.equal(prepareInference(bundle, environment, schema).request_body.generationConfig.thinkingConfig, undefined);
+  const configured = { ...environment, GEMINI_THINKING_LEVEL: 'low' };
+  for (const previous of [null, '{}']) {
+    const request = prepareInference(bundle, configured, schema, previous);
+    assert.deepEqual(request.request_body.generationConfig.thinkingConfig, { thinkingLevel: 'low' });
+    assert.equal(request.request_body.generationConfig.maxOutputTokens, 8192);
+  }
+  assert.equal(prepareInference(bundle, { ...configured, GEMINI_THINKING_LEVEL: 'invalid' }, schema).configured, false);
+  const anthropic = prepareInference(bundle, { ...configured, LLM_PROVIDER: 'anthropic' }, schema);
+  assert.equal(JSON.stringify(anthropic).includes('thinkingLevel'), false);
+});
+
 test('both provider envelopes normalize into the same JSON report', () => {
   const expected = { summary: 'Example' };
   const gemini = parseProviderResponse({ statusCode: 200, body: { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(expected) }] } }] } }, 'gemini', schema);
@@ -60,4 +73,19 @@ test('full backend schema checks required fields, bounds, enums and nested refer
   const arraySchema = { type: 'array', minItems: 1, maxItems: 2, items: { type: 'integer', minimum: 1, maximum: 5 } };
   assert.equal(validShape([1, 5], arraySchema), true);
   for (const bad of [[], [0], [6], [true], [1, 2, 3]]) assert.equal(validShape(bad, arraySchema), false);
+});
+
+test('both providers and repair receive limits omitted from the API grammar', () => {
+  const full = require('../../n8n/report.schema.json');
+  for (const provider of ['gemini', 'anthropic']) {
+    for (const previous of [null, '{}']) {
+      const prepared = prepareInference(bundle, { ...environment, LLM_PROVIDER: provider }, full, previous);
+      const text = provider === 'gemini' ? prepared.request_body.contents[0].parts[0].text : prepared.request_body.messages[0].content;
+      const prompt = JSON.parse(text);
+      assert.deepEqual(prompt.validation_schema, full);
+      assert.equal(prompt.validation_schema.properties.limitations.maxItems, 20);
+      assert.equal(prompt.validation_schema.properties.profiles.minItems, 3);
+      assert.equal(prompt.validation_schema.$defs.Recommendation.properties.priority.maximum, 5);
+    }
+  }
 });
