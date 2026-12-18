@@ -565,3 +565,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
   injection. Message-ID is not treated as a provider deduplication guarantee.
 - How to check: Four Docker tests decode MIME, verify Unicode/body/address handling
   and reject invalid or equal sender/recipient addresses. Ruff and mypy pass.
+
+### feat: claim deliveries with an explicit atomic status machine
+- What: Added owner-scoped queued/sending/sent/failed transitions and lifecycle times.
+- Why: Only one worker can claim a queued delivery. A sent record requires provider
+  evidence, and terminal outcomes cannot be silently retried or overwritten.
+- How to check: Nine Docker tests cover concurrent claims, cross-owner rejection,
+  immutable terminal outcomes, invalid transitions and required message IDs/errors.
+  Ruff and uncached mypy pass.
