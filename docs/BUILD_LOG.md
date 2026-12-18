@@ -648,3 +648,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Migration/model and existing Gmail connection/worker tests pass in Docker.
   The data-preservation test checks upgrade/downgrade and rejects a lossy downgrade.
   Ruff and uncached mypy pass.
+
+### feat: share safe email errors and bind credentials to their provider
+- What: Added a shared email error contract and a separate Brevo API-key encryption
+  purpose. Existing Gmail error imports remain compatible.
+- Why: Copying encrypted credentials between customers or providers must fail, and
+  provider error bodies must not expose credentials or private upstream details.
+- How to check: Seven encryption tests and nineteen Google-client tests pass in Docker;
+  Ruff and uncached mypy pass. Both Gmail and Brevo ciphertext reject cross-provider use.

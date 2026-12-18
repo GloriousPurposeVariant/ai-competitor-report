@@ -5,7 +5,7 @@ from uuid import UUID
 from cryptography.fernet import Fernet, InvalidToken
 from pydantic import SecretStr
 
-Purpose = Literal["gmail_refresh", "gmail_pkce"]
+Purpose = Literal["gmail_refresh", "gmail_pkce", "brevo_api_key"]
 
 
 class TokenProtectionError(ValueError):
