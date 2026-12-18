@@ -539,3 +539,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
   match the verifier retained by this backend.
 - How to check: Eight Docker tests cover signature changes, malformed input,
   expiry boundaries, future issuance and PKCE. Ruff and uncached mypy pass.
+
+### feat: add the Google OAuth and Gmail HTTP adapter
+- What: Added optional Gmail configuration, consent URL construction, token
+  exchange/refresh, verified identity lookup and a single-attempt Gmail send.
+- Why: Keep credentials in the backend and expose safe errors. An ambiguous send
+  cannot be retried automatically without risking duplicate email.
+- How to check: Nineteen mocked Google tests pass in Docker: PKCE forms, offline
+  scope requirements, identity, message IDs, revoked tokens, throttling and timeouts.
+  Ruff and uncached mypy pass; no live Google calls were made.
