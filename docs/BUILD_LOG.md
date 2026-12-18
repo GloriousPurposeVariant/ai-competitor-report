@@ -683,3 +683,11 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Ten new API cases cover A/B keys and senders, mixed Gmail/Brevo use,
   switching, disconnect, secret-safe validation and failure without provider fallback.
   All 296 Docker tests pass with 89.77% coverage; runtime migration 0003 is healthy.
+
+### feat: connect Brevo from a private Docker setup file
+- What: Added a setup CLI that reads customer/API credentials from an ignored local
+  environment file, connects through the backend and prints only public metadata.
+- Why: Keep keys out of command arguments, logs and exported request collections.
+  Reject insecure remote API URLs and do not echo provider error responses.
+- How to check: Eight Docker setup tests pass for redaction, failures and URL validation.
+  The full 296-test suite, Ruff, uncached mypy and runtime image build pass.
