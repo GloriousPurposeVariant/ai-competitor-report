@@ -4,11 +4,11 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from sqlalchemy import select
 
 from app.analyses import OwnedAnalysis, Owner, Session
-from app.connections import PRIVATE_HEADERS, gmail_http_error
+from app.connections import PRIVATE_HEADERS, email_http_error
 from app.delivery_jobs import send_delivery
 from app.delivery_schemas import DeliveryAccepted, DeliveryDetail, DeliveryRequest
-from app.gmail_config import gmail_configuration
-from app.gmail_errors import GmailError
+from app.email_errors import EmailError
+from app.email_providers import provider_for
 from app.models import Analysis, EmailConnection, EmailDelivery
 
 router = APIRouter(prefix="/analyses", tags=["deliveries"])
@@ -39,8 +39,7 @@ async def create_delivery(
             or not analysis.report_html
             or not analysis.report_markdown
         ):
-            raise GmailError("email_report_not_ready")
-        gmail_configuration(request.app.state.settings)
+            raise EmailError("email_report_not_ready")
         previous = list(
             await session.scalars(
                 select(EmailDelivery).where(
@@ -50,24 +49,25 @@ async def create_delivery(
             )
         )
         if any(record.status in {"queued", "sending"} for record in previous):
-            raise GmailError("delivery_in_progress")
+            raise EmailError("delivery_in_progress")
         if any(record.status == "sent" for record in previous):
-            raise GmailError("delivery_already_sent")
+            raise EmailError("delivery_already_sent")
         if any(record.error_code == "email_delivery_unknown" for record in previous):
-            raise GmailError("delivery_outcome_unknown")
+            raise EmailError("delivery_outcome_unknown")
         connection = await session.scalar(
             select(EmailConnection).where(
                 EmailConnection.customer_id == customer.id,
                 EmailConnection.status == "active",
-                EmailConnection.google_subject.is_not(None),
+                EmailConnection.provider_identity.is_not(None),
             )
         )
         if connection is None:
-            raise GmailError("email_connection_required")
+            raise EmailError("email_connection_required")
+        provider_for(connection.provider, request.app.state.settings)
         if connection.sender_email.casefold() == analysis.recipient_email.casefold():
-            raise GmailError("email_same_recipient")
-    except GmailError as error:
-        raise gmail_http_error(error, 409) from None
+            raise EmailError("email_same_recipient")
+    except EmailError as error:
+        raise email_http_error(error, 409) from None
     delivery = EmailDelivery(
         analysis_id=analysis.id,
         customer_id=customer.id,

@@ -674,3 +674,12 @@ Entries accompany the commit they describe. Commands run from the repository roo
 - How to check: Eighteen mocked Brevo tests pass for identity, API-key headers,
   message content, invalid keys, credits, rate limits, redirects and timeouts.
   Full Docker suite: 296 tests, 89.77% coverage; Ruff and uncached mypy pass.
+
+### feat: connect customer-owned Brevo senders through the API
+- What: Added authenticated Brevo connection creation, encrypted API-key storage,
+  provider-neutral connection metadata and delivery configuration selection.
+- Why: Switching providers replaces only the caller's active connection and unused
+  consent links. Failed setup leaves the current connection intact.
+- How to check: Ten new API cases cover A/B keys and senders, mixed Gmail/Brevo use,
+  switching, disconnect, secret-safe validation and failure without provider fallback.
+  All 296 Docker tests pass with 89.77% coverage; runtime migration 0003 is healthy.

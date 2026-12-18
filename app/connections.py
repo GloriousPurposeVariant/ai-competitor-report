@@ -7,9 +7,11 @@ from pydantic import SecretStr
 from sqlalchemy import delete, select, update
 
 from app.analyses import Owner, Session
-from app.connection_schemas import ConnectionDetail, GmailStart
+from app.brevo_client import BrevoClient
+from app.connection_schemas import BrevoConnectionInput, ConnectionDetail, GmailStart
+from app.email_errors import EmailError
+from app.email_providers import encryption_key
 from app.gmail_config import gmail_configuration
-from app.gmail_errors import GmailError
 from app.google_client import GoogleClient, authorization_url
 from app.models import Customer, EmailConnection
 from app.models.customer import GmailOAuthState
@@ -26,9 +28,11 @@ router = APIRouter(tags=["connections"])
 PRIVATE_HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
 
 
-def gmail_http_error(error: GmailError, status: int = 400) -> HTTPException:
+def email_http_error(error: EmailError, status: int = 400) -> HTTPException:
     return HTTPException(
-        status_code=503 if error.code == "gmail_not_configured" else status,
+        status_code=503
+        if error.code in {"gmail_not_configured", "email_not_configured"}
+        else status,
         detail={"error_code": error.code, "message": str(error)},
         headers=PRIVATE_HEADERS,
     )
@@ -53,8 +57,8 @@ async def gmail_start(
 ) -> GmailStart:
     try:
         config = gmail_configuration(request.app.state.settings)
-    except GmailError as error:
-        raise gmail_http_error(error) from None
+    except EmailError as error:
+        raise email_http_error(error) from None
     response.headers.update(PRIVATE_HEADERS)
     await session.scalar(select(Customer.id).where(Customer.id == customer.id).with_for_update())
     await session.execute(delete(GmailOAuthState).where(GmailOAuthState.customer_id == customer.id))
@@ -92,7 +96,7 @@ async def gmail_callback(
         try:
             claims = read_state(state, config.state_secret)
         except InvalidOAuthState:
-            raise GmailError("oauth_invalid_state") from None
+            raise EmailError("oauth_invalid_state") from None
         verifier_ciphertext = await session.scalar(
             delete(GmailOAuthState)
             .where(
@@ -105,11 +109,11 @@ async def gmail_callback(
         # Consume before network I/O; failures require a fresh start link.
         await session.commit()
         if verifier_ciphertext is None:
-            raise GmailError("oauth_invalid_state")
+            raise EmailError("oauth_invalid_state")
         if error:
-            raise GmailError("oauth_denied")
+            raise EmailError("oauth_denied")
         if not code:
-            raise GmailError("oauth_exchange_failed")
+            raise EmailError("oauth_exchange_failed")
         verifier = open_token(
             verifier_ciphertext, config.encryption_key, claims.customer_id, "gmail_pkce"
         )
@@ -117,7 +121,7 @@ async def gmail_callback(
         tokens = await client.exchange(SecretStr(code), verifier)
         identity = await client.identity(tokens.access_token)
         if tokens.refresh_token is None:
-            raise GmailError("oauth_refresh_missing")
+            raise EmailError("oauth_refresh_missing")
         await session.scalar(
             select(Customer.id).where(Customer.id == claims.customer_id).with_for_update()
         )
@@ -127,13 +131,13 @@ async def gmail_callback(
                 EmailConnection.customer_id == claims.customer_id,
                 EmailConnection.status == "active",
             )
-            .values(status="revoked", encrypted_refresh_token="")
+            .values(status="revoked", encrypted_credential="")
         )
         connection = EmailConnection(
             customer_id=claims.customer_id,
             sender_email=str(identity.email),
-            google_subject=identity.sub,
-            encrypted_refresh_token=seal_token(
+            provider_identity=identity.sub,
+            encrypted_credential=seal_token(
                 tokens.refresh_token, config.encryption_key, claims.customer_id, "gmail_refresh"
             ),
         )
@@ -141,9 +145,42 @@ async def gmail_callback(
         await session.commit()
         return ConnectionDetail.model_validate(connection)
     except TokenProtectionError:
-        raise gmail_http_error(GmailError("oauth_invalid_state")) from None
-    except GmailError as failure:
-        raise gmail_http_error(failure) from None
+        raise email_http_error(EmailError("oauth_invalid_state")) from None
+    except EmailError as failure:
+        raise email_http_error(failure) from None
+
+
+@router.post("/connections/brevo", status_code=201)
+async def connect_brevo(
+    body: BrevoConnectionInput,
+    request: Request,
+    response: Response,
+    customer: Owner,
+    session: Session,
+) -> ConnectionDetail:
+    response.headers.update(PRIVATE_HEADERS)
+    try:
+        key = encryption_key(request.app.state.settings)
+        sender = await BrevoClient().sender(body.api_key, str(body.sender_email))
+    except EmailError as error:
+        raise email_http_error(error) from None
+    await session.scalar(select(Customer.id).where(Customer.id == customer.id).with_for_update())
+    await session.execute(delete(GmailOAuthState).where(GmailOAuthState.customer_id == customer.id))
+    await session.execute(
+        update(EmailConnection)
+        .where(EmailConnection.customer_id == customer.id, EmailConnection.status == "active")
+        .values(status="revoked", encrypted_credential="")
+    )
+    connection = EmailConnection(
+        customer_id=customer.id,
+        provider="brevo",
+        sender_email=str(sender.email),
+        provider_identity=str(sender.id),
+        encrypted_credential=seal_token(body.api_key, key, customer.id, "brevo_api_key"),
+    )
+    session.add(connection)
+    await session.commit()
+    return ConnectionDetail.model_validate(connection)
 
 
 @router.delete("/connections/{connection_id}", status_code=204)
@@ -157,7 +194,7 @@ async def disconnect(connection_id: UUID, customer: Owner, session: Session) -> 
     if connection is None:
         raise HTTPException(status_code=404, detail="Connection not found", headers=PRIVATE_HEADERS)
     connection.status = "revoked"
-    connection.encrypted_refresh_token = ""
+    connection.encrypted_credential = ""
     await session.execute(delete(GmailOAuthState).where(GmailOAuthState.customer_id == customer.id))
     await session.commit()
     return Response(status_code=204, headers=PRIVATE_HEADERS)
